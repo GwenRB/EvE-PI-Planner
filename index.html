@@ -381,7 +381,7 @@ document.addEventListener("click", async (e) => { if (e.target.id !== "pit-copy"
 /* ---------- your colonies (the app's Planets page) ---------- */
 // EVE's login with PKCE (no secret: the page is public), asking only to read planets. Refresh tokens stay in this browser (localStorage), one per pilot;
 // EVE hands a new one on each refresh. The application's callback must list this page's address.
-const SSO_CLIENT = "bf9df962fdb54cf2b34ec18f3a189990", SSO_SCOPE = "esi-planets.manage_planets.v1", SSO_CB = location.origin + location.pathname, TOK = LS + "-tokens";
+const SSO_CLIENT = "6d763014702d452da42d5aba91758c6d", SSO_SCOPE = "esi-planets.manage_planets.v1", SSO_CB = location.origin + location.pathname, TOK = LS + "-tokens";
 const tokens = () => { try { return JSON.parse(localStorage.getItem(TOK)) || {}; } catch (e) { return {}; } };
 const saveToken = (id, rt) => { const t = tokens(); if (rt) t[id] = rt; else delete t[id]; try { localStorage.setItem(TOK, JSON.stringify(t)); } catch (e) {} };
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
