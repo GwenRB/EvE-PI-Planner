@@ -24,6 +24,7 @@
 :root[data-theme="dark"] { --bg: #0c1218; --panel: #131b24; --panel-2: #18222d; --ink: #dde5ec; --muted: #8796a5; --line: #243140; --accent: #e9a540;
   --good: #52c187; --bad: #e07b68; --bad-soft: #3a1b16; color-scheme: dark }
 * { box-sizing: border-box }
+[hidden] { display: none !important }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-body) }
 .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 20px }
 h1, h2 { font-family: var(--f-display); font-weight: 600; letter-spacing: .02em; margin: 0 }
@@ -61,12 +62,13 @@ tbody th { position: sticky; left: 0; background: var(--panel); z-index: 1; font
 thead th:first-child { left: 0; z-index: 3 }
 tr.total > * { background: var(--panel-2); font-weight: 600 }
 .pim-grid { position: relative; display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 4px 0 8px }
-.pim-tier { display: flex; flex-direction: column; gap: 4px; flex: none } .pim-tier h3 { margin: 0; font-size: .78rem; text-align: center; font-weight: 600 }
-.pim-col { display: grid; grid-auto-flow: column; gap: 3px }
+/* Tiers share the whole width by their number of columns; a column never narrower than a card's 152 px (the grid scrolls then) */
+.pim-tier { display: flex; flex-direction: column; gap: 4px; flex: var(--cols) 1 0; min-width: calc(var(--cols) * 155px) } .pim-tier h3 { margin: 0; font-size: .78rem; text-align: center; font-weight: 600 }
+.pim-col { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px }
 .pim-arrow { color: var(--good); font-size: 1.1rem; flex: none }
 .pim-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1 } .pim-lines path { fill: none; stroke-width: 1.6; opacity: .75; stroke: var(--tc) }
 .pim-grid { --t0: #94a3b8; --t1: #22c55e; --t2: #3b82f6 } .t0 { --tc: var(--t0) } .t1 { --tc: var(--t1) } .t2 { --tc: var(--t2) } .pim-tier h3 { color: var(--tc) }
-.pim-c { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 3px; width: 152px; min-height: 30px; padding: 2px 4px 2px 3px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); cursor: pointer; position: relative; font-size: .76rem; line-height: 1.1; user-select: none }
+.pim-c { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 3px; min-height: 30px; padding: 2px 4px 2px 3px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); cursor: pointer; position: relative; font-size: .76rem; line-height: 1.1; user-select: none }
 .pim-c img { grid-row: 1 / span 2 } .pim-c .nm { min-width: 0 }
 .pim-c .sub { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 4px; font-size: .68rem; white-space: nowrap } .pim-c .v { font-family: var(--f-mono) }
 .pim-c.in, .pim-c.out, .pim-c.cur:not(.sel) { background: color-mix(in srgb, var(--tc) 22%, var(--panel-2)); border-color: var(--tc) }
@@ -75,11 +77,35 @@ tr.total > * { background: var(--panel-2); font-weight: 600 }
 .pim-c .v.lo, .pim-leg.lo { color: var(--good) } .pim-c .v.mid, .pim-leg.mid { color: #c9a227 } .pim-c .v.hi, .pim-leg.hi { color: var(--bad) }
 .pim-planets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px } .pim-planets button { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem } .pim-planets button.off { opacity: .45; text-decoration: line-through }
 .pim-info { min-height: 3.2em; margin-top: 8px; font-size: .85rem }
+.pill.mid { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent) }
+button.link { border: 0; background: none; padding: 0 2px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; font-size: .85em }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2) } .chip img { border-radius: 50% }
+tr.group th { background: var(--panel-2); font-family: var(--f-display); text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; color: var(--accent); padding-top: 10px; cursor: pointer; user-select: none }
+tr.group th::before { content: "▾ "; color: var(--muted) } tr.group.shut th::before { content: "▸ " }
+.week { display: grid; grid-template-columns: repeat(8, minmax(118px, 1fr)); gap: 6px; overflow-x: auto; padding-bottom: 4px }
+.day { border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: grid; gap: 6px; align-content: start; min-height: 92px; background: var(--panel) }
+.day.today { border-color: var(--accent) } .day.past { background: var(--bad-soft); border-color: transparent }
+.day h4 { margin: 0; font: 600 .78rem var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) } .day.today h4 { color: var(--accent) }
+.ev { font-size: .78rem; line-height: 1.3; background: var(--panel-2); border-radius: 4px; padding: 3px 6px } .ev b { font-family: var(--f-mono); font-weight: 500 } .day.past .ev { background: var(--panel) }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>PI planner</h1><p class="muted" style="margin:4px 0 0">Planetary industry from raw materials to refined commodities (P0 → P1 → P2): what each is made from, what a factory planet earns, and planet layouts to load in game. Prices from Jita 4-4, read live from ESI; recipes from CCP's static data.</p></header>
+  <header><h1>PI planner</h1><p class="muted" style="margin:4px 0 0">Planetary industry from raw materials to refined commodities (P0 → P1 → P2): what each is made from, what a factory planet earns, and planet layouts to load in game; log in to follow your own colonies. Prices from Jita 4-4, read live from ESI; recipes from CCP's static data.</p></header>
+
+  <section class="panel"><div class="bp-head"><div><h2>Planetary industry</h2><p class="muted" style="margin:4px 0 0">Every colony on the pilots you log in, ordered by when it will stop: an extractor expiring, or a factory running out of an input.</p></div>
+      <div class="toolbar"><span class="muted" id="pi-status"></span><button type="button" id="pi-refresh">Refresh from ESI</button><button type="button" id="pi-login">Log in with EVE Online</button></div></div>
+    <div id="pi-pilots" class="toolbar"></div>
+    <div id="pi-msg" class="notice" role="status" hidden></div>
+    <div id="pi-summary" class="slot-tiles"></div>
+    <div id="pi-hv" class="toolbar"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pi-hv-on"> I harvest daily at</label><select id="pi-hv-h" aria-label="Harvest hour"></select><select id="pi-hv-m" aria-label="Harvest minutes"></select><span class="muted" style="font-size:.85rem">A planet stopping more than</span><input type="text" id="pi-gap" inputmode="decimal" style="width:50px" aria-label="Hours before the harvest"><span class="muted" style="font-size:.85rem">hours before that time shows on the day before, the last harvest it can wait for.</span></div>
+    <div id="pi-week" class="week" aria-label="Planets stopping this week"></div>
+    <div id="pi-note"></div>
+  </section>
+  <section class="panel" id="pic-panel"><div class="bp-head"><div><h2>Colonies</h2><p class="muted" style="margin:4px 0 0">Each colony's status, soonest to stop first. Click a number after an input to copy what fits in the launch pads for it now.</p></div></div>
+    <div class="scroller"><table id="pi-table"></table></div></section>
+  <section class="panel" id="piw-panel"><div class="bp-head"><div><h2>Who makes what</h2><p class="muted" style="margin:4px 0 0">Each pilot's highest tier output, summed over their colonies, and how much of it is on their planets now.</p></div></div>
+    <div class="scroller"><table id="piw-table"></table></div></section>
 
   <section class="panel"><div class="bp-head"><div><h2>PI mapper</h2><p class="muted" style="margin:4px 0 0">Every commodity from raw materials to refined ones. Point at one to see what it's made from and what it makes, each tier in its own colour, with a line along each recipe; click one to keep it shown; switch planet types off to see what's left to make.</p></div>
       <div class="toolbar"><label class="label" for="pim-price">Prices</label><select id="pim-price" data-pim="price"></select><label class="label" for="pim-show">Show</label><select id="pim-show" data-pim="show"><option value="item">ISK per item</option><option value="m3">ISK per m³</option><option value="gap">Jita buy/sell gap %</option><option value="none">Nothing</option></select></div></div>
@@ -99,8 +125,8 @@ tr.total > * { background: var(--panel-2); font-weight: 600 }
 </div>
 <script>
 "use strict";
-// CCP's static data (build 3754864), made by pidata.py: types { id: [name, m³] }, sch [[product, quantity, cycle seconds, [[input, quantity]…]]…]
-const DATA = {"types":{"44":["Enriched Uranium",0.75],"2073":["Microorganisms",0.005],"2267":["Base Metals",0.005],"2268":["Aqueous Liquids",0.005],"2270":["Noble Metals",0.005],"2272":["Heavy Metals",0.005],"2286":["Planktic Colonies",0.005],"2287":["Complex Organisms",0.005],"2288":["Carbon Compounds",0.005],"2305":["Autotrophs",0.005],"2306":["Non-CS Crystals",0.005],"2307":["Felsic Magma",0.005],"2308":["Suspended Plasma",0.005],"2309":["Ionic Solutions",0.005],"2310":["Noble Gas",0.005],"2311":["Reactive Gas",0.005],"2312":["Supertensile Plastics",0.75],"2317":["Oxides",0.75],"2319":["Test Cultures",0.75],"2321":["Polyaramids",0.75],"2327":["Microfiber Shielding",0.75],"2328":["Water-Cooled CPU",0.75],"2329":["Biocells",0.75],"2389":["Plasmoids",0.19],"2390":["Electrolytes",0.19],"2392":["Oxidizing Compound",0.19],"2393":["Bacteria",0.19],"2395":["Proteins",0.19],"2396":["Biofuels",0.19],"2397":["Industrial Fibers",0.19],"2398":["Reactive Metals",0.19],"2399":["Precious Metals",0.19],"2400":["Toxic Metals",0.19],"2401":["Chiral Structures",0.19],"2463":["Nanites",0.75],"3645":["Water",0.19],"3683":["Oxygen",0.19],"3689":["Mechanical Parts",0.75],"3691":["Synthetic Oil",0.75],"3693":["Fertilizer",0.75],"3695":["Polytextiles",0.75],"3697":["Silicate Glass",0.75],"3725":["Livestock",0.75],"3775":["Viral Agent",0.75],"3779":["Biomass",0.19],"3828":["Construction Blocks",0.75],"9828":["Silicon",0.19],"9830":["Rocket Fuel",0.75],"9832":["Coolant",0.75],"9836":["Consumer Electronics",0.75],"9838":["Superconductors",0.75],"9840":["Transmitter",0.75],"9842":["Miniature Electronics",0.75],"15317":["Genetically Enhanced Livestock",0.75]},"sch":[[44,5,3600,[[2399,40],[2400,40]]],[2312,5,3600,[[3683,40],[3779,40]]],[2317,5,3600,[[2392,40],[3683,40]]],[2319,5,3600,[[2393,40],[3645,40]]],[2321,5,3600,[[2392,40],[2397,40]]],[2327,5,3600,[[2397,40],[9828,40]]],[2328,5,3600,[[2398,40],[3645,40]]],[2329,5,3600,[[2396,40],[2399,40]]],[2389,20,1800,[[2308,3000]]],[2390,20,1800,[[2309,3000]]],[2392,20,1800,[[2311,3000]]],[2393,20,1800,[[2073,3000]]],[2395,20,1800,[[2287,3000]]],[2396,20,1800,[[2288,3000]]],[2397,20,1800,[[2305,3000]]],[2398,20,1800,[[2267,3000]]],[2399,20,1800,[[2270,3000]]],[2400,20,1800,[[2272,3000]]],[2401,20,1800,[[2306,3000]]],[2463,5,3600,[[2393,40],[2398,40]]],[3645,20,1800,[[2268,3000]]],[3683,20,1800,[[2310,3000]]],[3689,5,3600,[[2398,40],[2399,40]]],[3691,5,3600,[[2390,40],[3683,40]]],[3693,5,3600,[[2393,40],[2395,40]]],[3695,5,3600,[[2396,40],[2397,40]]],[3697,5,3600,[[2392,40],[9828,40]]],[3725,5,3600,[[2395,40],[2396,40]]],[3775,5,3600,[[2393,40],[3779,40]]],[3779,20,1800,[[2286,3000]]],[3828,5,3600,[[2398,40],[2400,40]]],[9828,20,1800,[[2307,3000]]],[9830,5,3600,[[2389,40],[2390,40]]],[9832,5,3600,[[2390,40],[3645,40]]],[9836,5,3600,[[2400,40],[2401,40]]],[9838,5,3600,[[2389,40],[3645,40]]],[9840,5,3600,[[2389,40],[2401,40]]],[9842,5,3600,[[2401,40],[9828,40]]],[15317,5,3600,[[2395,40],[3779,40]]]]};
+// CCP's static data (build 3754864), made by pidata.py: types { id: [name, m³] }, sch [[schematic, product, quantity, cycle seconds, [[input, quantity]…]]…]
+const DATA = {"types":{"44":["Enriched Uranium",0.75],"2073":["Microorganisms",0.005],"2267":["Base Metals",0.005],"2268":["Aqueous Liquids",0.005],"2270":["Noble Metals",0.005],"2272":["Heavy Metals",0.005],"2286":["Planktic Colonies",0.005],"2287":["Complex Organisms",0.005],"2288":["Carbon Compounds",0.005],"2305":["Autotrophs",0.005],"2306":["Non-CS Crystals",0.005],"2307":["Felsic Magma",0.005],"2308":["Suspended Plasma",0.005],"2309":["Ionic Solutions",0.005],"2310":["Noble Gas",0.005],"2311":["Reactive Gas",0.005],"2312":["Supertensile Plastics",0.75],"2317":["Oxides",0.75],"2319":["Test Cultures",0.75],"2321":["Polyaramids",0.75],"2327":["Microfiber Shielding",0.75],"2328":["Water-Cooled CPU",0.75],"2329":["Biocells",0.75],"2344":["Condensates",3.0],"2345":["Camera Drones",3.0],"2346":["Synthetic Synapses",3.0],"2348":["Gel-Matrix Biopaste",3.0],"2349":["Supercomputers",3.0],"2351":["Smartfab Units",3.0],"2352":["Nuclear Reactors",3.0],"2354":["Neocoms",3.0],"2358":["Biotech Research Reports",3.0],"2360":["Industrial Explosives",3.0],"2361":["Hermetic Membranes",3.0],"2366":["Hazmat Detection Systems",3.0],"2367":["Cryoprotectant Solution",3.0],"2389":["Plasmoids",0.19],"2390":["Electrolytes",0.19],"2392":["Oxidizing Compound",0.19],"2393":["Bacteria",0.19],"2395":["Proteins",0.19],"2396":["Biofuels",0.19],"2397":["Industrial Fibers",0.19],"2398":["Reactive Metals",0.19],"2399":["Precious Metals",0.19],"2400":["Toxic Metals",0.19],"2401":["Chiral Structures",0.19],"2463":["Nanites",0.75],"2867":["Broadcast Node",50.0],"2868":["Integrity Response Drones",50.0],"2869":["Nano-Factory",50.0],"2870":["Organic Mortar Applicators",50.0],"2871":["Recursive Computing Module",50.0],"2872":["Self-Harmonizing Power Core",50.0],"2875":["Sterile Conduits",50.0],"2876":["Wetware Mainframe",50.0],"3645":["Water",0.19],"3683":["Oxygen",0.19],"3689":["Mechanical Parts",0.75],"3691":["Synthetic Oil",0.75],"3693":["Fertilizer",0.75],"3695":["Polytextiles",0.75],"3697":["Silicate Glass",0.75],"3725":["Livestock",0.75],"3775":["Viral Agent",0.75],"3779":["Biomass",0.19],"3828":["Construction Blocks",0.75],"9828":["Silicon",0.19],"9830":["Rocket Fuel",0.75],"9832":["Coolant",0.75],"9834":["Guidance Systems",3.0],"9836":["Consumer Electronics",0.75],"9838":["Superconductors",0.75],"9840":["Transmitter",0.75],"9842":["Miniature Electronics",0.75],"9846":["Planetary Vehicles",3.0],"9848":["Robotics",3.0],"12836":["Transcranial Microcontrollers",3.0],"15317":["Genetically Enhanced Livestock",0.75],"17136":["Ukomi Superconductors",3.0],"17392":["Data Chips",3.0],"17898":["High-Tech Transmitters",3.0],"28974":["Vaccines",3.0]},"sch":[[65,9838,5,3600,[[2389,40],[3645,40]]],[66,9832,5,3600,[[2390,40],[3645,40]]],[67,9830,5,3600,[[2389,40],[2390,40]]],[68,3691,5,3600,[[2390,40],[3683,40]]],[69,2317,5,3600,[[2392,40],[3683,40]]],[70,3697,5,3600,[[2392,40],[9828,40]]],[71,9840,5,3600,[[2389,40],[2401,40]]],[72,2328,5,3600,[[2398,40],[3645,40]]],[73,3689,5,3600,[[2398,40],[2399,40]]],[74,3828,5,3600,[[2398,40],[2400,40]]],[75,44,5,3600,[[2399,40],[2400,40]]],[76,9836,5,3600,[[2400,40],[2401,40]]],[77,9842,5,3600,[[2401,40],[9828,40]]],[78,2463,5,3600,[[2393,40],[2398,40]]],[79,2329,5,3600,[[2396,40],[2399,40]]],[80,2327,5,3600,[[2397,40],[9828,40]]],[81,3775,5,3600,[[2393,40],[3779,40]]],[82,3693,5,3600,[[2393,40],[2395,40]]],[83,15317,5,3600,[[2395,40],[3779,40]]],[84,3725,5,3600,[[2395,40],[2396,40]]],[85,3695,5,3600,[[2396,40],[2397,40]]],[86,2319,5,3600,[[2393,40],[3645,40]]],[87,2312,5,3600,[[3683,40],[3779,40]]],[88,2321,5,3600,[[2392,40],[2397,40]]],[89,17136,3,3600,[[3691,10],[9838,10]]],[90,2344,3,3600,[[2317,10],[9832,10]]],[91,2345,3,3600,[[3697,10],[9830,10]]],[92,2346,3,3600,[[2312,10],[2319,10]]],[94,17898,3,3600,[[2321,10],[9840,10]]],[95,2348,3,3600,[[2317,10],[2329,10],[9838,10]]],[96,2349,3,3600,[[2328,10],[9832,10],[9836,10]]],[97,9848,3,3600,[[3689,10],[9836,10]]],[98,2351,3,3600,[[3828,10],[9842,10]]],[99,2352,3,3600,[[44,10],[2327,10]]],[100,9834,3,3600,[[2328,10],[9840,10]]],[102,2354,3,3600,[[2329,10],[3697,10]]],[103,9846,3,3600,[[2312,10],[3689,10],[9842,10]]],[104,2358,3,3600,[[2463,10],[3725,10],[3828,10]]],[105,28974,3,3600,[[3725,10],[3775,10]]],[106,2360,3,3600,[[3693,10],[3695,10]]],[107,2361,3,3600,[[2321,10],[15317,10]]],[108,12836,3,3600,[[2329,10],[2463,10]]],[109,17392,3,3600,[[2312,10],[2327,10]]],[110,2366,3,3600,[[3695,10],[3775,10],[9840,10]]],[111,2367,3,3600,[[2319,10],[3691,10],[3693,10]]],[112,2870,1,3600,[[2344,6],[2393,40],[9848,6]]],[113,2875,1,3600,[[2351,6],[3645,40],[28974,6]]],[114,2869,1,3600,[[2360,6],[2398,40],[17136,6]]],[115,2872,1,3600,[[2345,6],[2352,6],[2361,6]]],[116,2871,1,3600,[[2346,6],[9834,6],[12836,6]]],[117,2867,1,3600,[[2354,6],[17392,6],[17898,6]]],[118,2868,1,3600,[[2348,6],[2366,6],[9846,6]]],[119,2876,1,3600,[[2349,6],[2358,6],[2367,6]]],[121,3645,20,1800,[[2268,3000]]],[122,2389,20,1800,[[2308,3000]]],[123,2390,20,1800,[[2309,3000]]],[124,3683,20,1800,[[2310,3000]]],[125,2392,20,1800,[[2311,3000]]],[126,2398,20,1800,[[2267,3000]]],[127,2399,20,1800,[[2270,3000]]],[128,2400,20,1800,[[2272,3000]]],[129,2401,20,1800,[[2306,3000]]],[130,9828,20,1800,[[2307,3000]]],[131,2393,20,1800,[[2073,3000]]],[132,3779,20,1800,[[2286,3000]]],[133,2395,20,1800,[[2287,3000]]],[134,2396,20,1800,[[2288,3000]]],[135,2397,20,1800,[[2305,3000]]]]};
 
 /* ---------- shared bits (the app's own helpers) ---------- */
 const $ = (id) => document.getElementById(id);
@@ -127,6 +153,7 @@ function parseTable(text) {
 const LS = "pi-planner";
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) {}
 cfg = Object.assign({ price: "jsv", show: "item", off: [], inP: "split", outP: "split", tax: "", sort: null, prices: {}, folds: {},
+  chars: [], names: {}, tinfo: {}, hv: { on: false, time: "18:00", gap: 5 },
   tpl: { kind: "ext", pl: 2014, cc: 4, diam: "10000", p1: 0, n: "8", store: true, ecu: true, heads: "10", prod: 0, top: "1", pads: "2" } }, cfg);
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {} };
 
@@ -159,9 +186,12 @@ const PIM_RAW = { 2016: [2268, 2267, 2288, 2073, 2270], 13: [2268, 2267, 2309, 2
   2014: [2268, 2288, 2287, 2073, 2286], 2063: [2267, 2272, 2270, 2306, 2308], 2017: [2268, 2267, 2309, 2310, 2308], 11: [2268, 2305, 2288, 2287, 2073] };
 const PIM_TIERS = ["Raw materials (P0)", "Processed (P1)", "Refined (P2)"];
 const PI_POCO = { 1: 400, 2: 7200 };   // customs base value per unit by tier (CCP's)
-const name = (t) => (DATA.types[t] || [String(t)])[0], vol = (t) => (DATA.types[t] || [])[1] || 0;
-// Recipes by product (q made per cycle, h hours per cycle, ins [[type, quantity]]) and the graph: ins / outs per commodity, tier (raw = an input nothing makes)
-const R = new Map(DATA.sch.map(([o, q, c, ins]) => [o, { q, h: c / 3600, ins }]));
+const name = (t) => (DATA.types[t] || [cfg.names[t] || "Item " + t])[0], vol = (t) => (DATA.types[t] || [])[1] || 0;
+// Every recipe by schematic (for the colonies) and by product (q made per cycle, h hours per cycle, ins [[type, quantity]]); a commodity's tier (raw = an input nothing makes)
+const SCH = new Map(DATA.sch.map(([s, o, q, c, ins]) => [s, { o, q, c, ins }])), RA = new Map(DATA.sch.map(([, o, q, c, ins]) => [o, { q, h: c / 3600, ins }]));
+const tierOf = (t, d = 0) => RA.has(t) && d < 6 ? 1 + Math.max(...RA.get(t).ins.map(([x]) => tierOf(x, d + 1))) : 0;
+// The planner pages stop at P2: their recipes and graph (ins / outs per commodity, tier)
+const R = new Map([...RA].filter(([o]) => tierOf(o) <= 2));
 const G = (() => { const ins = new Map(), outs = new Map(), all = new Set();
   for (const [o, r] of R) { all.add(o); ins.set(o, r.ins.map(x => x[0])); for (const [t] of r.ins) { all.add(t); (outs.get(t) || outs.set(t, []).get(t)).push(o); } }
   const tier = new Map(), tf = (t) => { if (!tier.has(t)) tier.set(t, ins.has(t) ? 1 + Math.max(...ins.get(t).map(tf)) : 0); return tier.get(t); };
@@ -183,7 +213,7 @@ function renderPimap() {
   const cell = (t) => { const v = pimVal(t), n = name(t), a = (G.ins.get(t) || []).length, b = (G.outs.get(t) || []).length;
     return `<div class="pim-c" data-pim-t="${t}" title="${esc(n)}">${icon(t, 24)}<span class="nm">${esc(n)}</span><span class="sub"><span class="muted io">${[a ? `${a} in` : "", b ? `${b} out` : ""].filter(Boolean).join(" · ")}</span>${cfg.show === "none" ? "" : `<span class="v ${band.get(t) || ""}">${v == null ? (busy ? "…" : "") : fmt(v)}</span>`}</span></div>`; };
   grid.innerHTML = G.by.map((L, k) => { const cols = L.length > 16 ? 2 : 1;
-    return `${k ? `<span class="pim-arrow" aria-hidden="true">➜</span>` : ""}<div class="pim-tier t${k}"><h3>${PIM_TIERS[k]}</h3><div class="pim-col" style="grid-template-rows:repeat(${Math.ceil(L.length / cols)},auto)">${L.map(cell).join("")}</div></div>`; }).join("");
+    return `${k ? `<span class="pim-arrow" aria-hidden="true">➜</span>` : ""}<div class="pim-tier t${k}" style="--cols:${cols}"><h3>${PIM_TIERS[k]}</h3><div class="pim-col" style="grid-template-rows:repeat(${Math.ceil(L.length / cols)},auto)">${L.map(cell).join("")}</div></div>`; }).join("");
   if (!$("pim-planets").children.length) $("pim-planets").innerHTML = PIM_PLANETS.map(([id, n]) => `<button type="button" data-pim-planet="${id}">${icon(id, 18)} ${n}</button>`).join("");
   const miss = cfg.show === "item" || cfg.show === "m3" ? ALL.filter(t => priceIn(cfg.price, t) == null) : [];
   $("pim-note").innerHTML = busy ? "" : noPriceNote(cfg.price, miss, "shown without a price");
@@ -348,18 +378,230 @@ document.addEventListener("click", async (e) => { if (e.target.id !== "pit-copy"
   try { await navigator.clipboard.writeText(t.value); } catch (err) { t.select(); document.execCommand("copy"); }
   b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy template"; }, 1500); });
 
+/* ---------- your colonies (the app's Planets page) ---------- */
+// EVE's login with PKCE (no secret: the page is public), asking only to read planets. Refresh tokens stay in this browser (localStorage), one per pilot;
+// EVE hands a new one on each refresh. The application's callback must list this page's address.
+const SSO_CLIENT = "bf9df962fdb54cf2b34ec18f3a189990", SSO_SCOPE = "esi-planets.manage_planets.v1", SSO_CB = location.origin + location.pathname, TOK = LS + "-tokens";
+const tokens = () => { try { return JSON.parse(localStorage.getItem(TOK)) || {}; } catch (e) { return {}; } };
+const saveToken = (id, rt) => { const t = tokens(); if (rt) t[id] = rt; else delete t[id]; try { localStorage.setItem(TOK, JSON.stringify(t)); } catch (e) {} };
+const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const jwtPayload = (tok) => { const p = tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(decodeURIComponent(escape(atob(p.padEnd(p.length + (4 - p.length % 4) % 4, "="))))); };
+async function login() {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32))), state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  try { localStorage.setItem(LS + "-sso", JSON.stringify({ verifier, state })); } catch (e) { piMsg("This browser doesn't let the page keep anything, so the login can't finish.", true); return; }
+  const ch = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+  location.href = "https://login.eveonline.com/v2/oauth/authorize/?" + new URLSearchParams({ response_type: "code", redirect_uri: SSO_CB, client_id: SSO_CLIENT, scope: SSO_SCOPE, code_challenge: ch, code_challenge_method: "S256", state });
+}
+async function tokenRequest(params) { let r;
+  try { r = await fetch("https://login.eveonline.com/v2/oauth/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ ...params, client_id: SSO_CLIENT }) }); }
+  catch (e) { throw new Error("couldn't reach the EVE login server"); }
+  if (!r.ok) { let t = ""; try { const j = await r.json(); t = j.error_description || j.error || ""; } catch (e) {} throw Object.assign(new Error(`EVE login refused the request${t ? ": " + t : ""}`), { grant: /invalid_grant/i.test(t) || r.status === 400 }); }
+  return r.json(); }
+const accessCache = {};
+async function accessFor(id) { const c = accessCache[id]; if (c && c.exp - Date.now() > 600e3) return c.tok;
+  const rt = tokens()[id]; if (!rt) throw Object.assign(new Error("needs to log in again"), { grant: true });
+  const tok = await tokenRequest({ grant_type: "refresh_token", refresh_token: rt }); if (tok.refresh_token) saveToken(id, tok.refresh_token);
+  accessCache[id] = { tok: tok.access_token, exp: Date.now() + (tok.expires_in || 1199) * 1000 }; return tok.access_token; }
+async function esi(path, access) { let r;
+  try { r = await fetch(`https://esi.evetech.net/latest${path}?datasource=tranquility`, access ? { headers: { Authorization: "Bearer " + access } } : undefined); } catch (e) { throw new Error("couldn't reach ESI"); }
+  if (!r.ok) throw new Error(r.status === 420 || r.status === 429 ? "ESI is limiting requests: try again in a few minutes" : "ESI answered " + r.status); return r.json(); }
+const pool = async (L, n, f) => { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < L.length) { const k = i++; out[k] = await f(L[k]); } })); return out; };
+// Names the page doesn't hold (systems, anything not a planetary commodity), kept
+async function esiNames(ids) { for (let i = 0; i < ids.length; i += 1000) { const r = await fetch("https://esi.evetech.net/latest/universe/names/?datasource=tranquility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids.slice(i, i + 1000)) }).catch(() => null);
+  if (r && r.ok) for (const x of await r.json()) cfg.names[x.id] = x.name; } }
+// A pilot's colonies, as the app reads them: what each makes, its extractors, the inputs its factories use up faster than it makes them and when they run out, its launch pads
+async function fetchPlanets(cid, access) {
+  const cols = await esi(`/characters/${cid}/planets/`, access);
+  const raw = await pool(cols, 3, async (col) => { const d = await esi(`/characters/${cid}/planets/${col.planet_id}/`, access);
+    let pname = ""; try { pname = (await esi(`/universe/planets/${col.planet_id}/`)).name; } catch (e) {}
+    return { col, pins: d.pins || [], routes: d.routes || [], pname }; });
+  const ids = new Set(); for (const r of raw) { ids.add(r.col.solar_system_id); for (const p of r.pins) { if (p.extractor_details && p.extractor_details.product_type_id) ids.add(p.extractor_details.product_type_id); for (const it of p.contents || []) ids.add(it.type_id); } }
+  await esiNames([...ids].filter(t => t && !DATA.types[t] && !cfg.names[t]));
+  // Pins' group and space (launch pads are group 1030)
+  const info = cfg.tinfo, tids = new Set(); for (const r of raw) for (const p of r.pins) tids.add(p.type_id);
+  await pool([...tids].filter(t => t && !info[t]), 4, async (t) => { try { const d = await esi(`/universe/types/${t}/`); info[t] = { g: d.group_id, cap: d.capacity || 0 }; } catch (e) {} });
+  return raw.map(({ col, pins, routes, pname }) => {
+    const lastUpdate = Date.parse(col.last_update), stock = {}, rate = {}, add = (t, v) => { rate[t] = (rate[t] || 0) + v; };   // rate = net units per hour (+ produced, − consumed)
+    for (const p of pins) for (const it of p.contents || []) stock[it.type_id] = (stock[it.type_id] || 0) + it.amount;
+    const extractors = pins.filter(p => p.extractor_details).map(p => { const e = p.extractor_details, end = p.expiry_time ? Date.parse(p.expiry_time) : null;
+      if (e.product_type_id && e.cycle_time && (!end || end > lastUpdate)) add(e.product_type_id, e.qty_per_cycle * 3600 / e.cycle_time);
+      return { end, t: e.product_type_id, product: name(e.product_type_id), qty: e.qty_per_cycle, cycle: e.cycle_time }; });
+    const grp = new Map(), root = (t) => { while (grp.has(t) && grp.get(t) !== t) t = grp.get(t); return t; };   // inputs one factory uses together
+    const makes = {}, usedHere = new Set(), madeHere = new Set(pins.filter(p => p.extractor_details && p.extractor_details.product_type_id).map(p => +p.extractor_details.product_type_id)); let factories = 0, unknownSch = 0;
+    // Per input: what sits in the factories' own buffers (the game doesn't show it in storage) and each factory's cycles, [last start, length ms, units it takes]
+    const buf = {}, cyc = {};
+    for (const p of pins) { if (!p.schematic_id) continue; factories++;
+      const x = SCH.get(p.schematic_id); if (!x) { unknownSch++; continue; }
+      const k = 3600 / (x.c || 3600), ms = x.ins.map(m => m[0]); for (const t of ms) grp.set(root(t), root(ms[0]));
+      for (const it of p.contents || []) buf[it.type_id] = (buf[it.type_id] || 0) + it.amount;
+      for (const [t, q] of x.ins) { add(t, -q * k); usedHere.add(t); if (p.last_cycle_start) (cyc[t] = cyc[t] || []).push([Date.parse(p.last_cycle_start), (x.c || 3600) * 1000, q]); }
+      add(x.o, x.q * k); madeHere.add(x.o); makes[x.o] = (makes[x.o] || 0) + x.q * k; }
+    // Inputs the planet uses up faster than it makes them, and how long their stock lasts
+    const pads = pins.filter(p => (info[p.type_id] || {}).g === 1030), inPad = {};
+    for (const p of pads) for (const it of p.contents || []) inPad[it.type_id] = (inPad[it.type_id] || 0) + it.amount;
+    const inputs = Object.entries(rate).filter(([, v]) => v < -1e-9).map(([t, v]) => { const have = stock[t] || 0, hours = have / -v;
+      return { t: +t, name: name(+t), stock: have, perHour: -v, end: lastUpdate + hours * 3600e3, vol: vol(+t), pad: inPad[t] || 0, k: root(+t), buf: buf[t] || 0, cyc: cyc[t] || [] }; }).sort((a, b) => a.end - b.end);
+    // Launch pads: their space, what filled it at the visit, the m³ per hour the planet makes (it piles up there); each on its own from the routes
+    const pad = pads.length ? { cap: pads.reduce((a, p) => a + info[p.type_id].cap, 0), used: Object.entries(inPad).reduce((a, [t, n]) => a + n * vol(+t), 0), grow: Object.entries(rate).filter(([, v]) => v > 1e-9).reduce((a, [t, v]) => a + v * vol(+t), 0) } : null;
+    const isPad = new Set(pads.map(p => p.pin_id)), isFac = new Set(pins.filter(p => p.schematic_id).map(p => p.pin_id)), outQ = {}, inQ = {}, tot = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    for (const r of routes) { const t = r.content_type_id, q = r.quantity || 1;
+      if (isPad.has(r.source_pin_id) && isFac.has(r.destination_pin_id)) { const o = outQ[t] = outQ[t] || {}; o[r.source_pin_id] = (o[r.source_pin_id] || 0) + q; }
+      else if (!isPad.has(r.source_pin_id) && isPad.has(r.destination_pin_id)) { const o = inQ[t] = inQ[t] || {}; o[r.destination_pin_id] = (o[r.destination_pin_id] || 0) + q; } }
+    const padList = routes.length ? pads.map(p => ({ cap: info[p.type_id].cap, used: (p.contents || []).reduce((a, it) => a + it.amount * vol(it.type_id), 0),
+      grow: Object.entries(inQ).reduce((a, [t, o]) => a + (o[p.pin_id] && rate[t] > 1e-9 ? rate[t] * o[p.pin_id] / tot(o) * vol(+t) : 0), 0),
+      ins: Object.fromEntries(Object.entries(outQ).filter(([t, o]) => o[p.pin_id] && rate[t] < -1e-9).map(([t, o]) => [name(+t), { share: o[p.pin_id] / tot(o), pad: (p.contents || []).filter(it => it.type_id === +t).reduce((a, it) => a + it.amount, 0) }])) })) : undefined;
+    return { id: col.planet_id, name: pname || `Planet in ${cfg.names[col.solar_system_id] || "unknown system"}`, type: col.planet_type, system: cfg.names[col.solar_system_id] || "", lastUpdate, level: col.upgrade_level,
+      factories, unknownSch, extractors, inputs, pad, pads: padList, makes: Object.entries(makes).map(([t, perHour]) => ({ name: name(+t), perHour, t: +t })),
+      stock: Object.entries(stock).map(([t, a]) => ({ name: name(+t), amount: a, t: +t })).sort((a, b) => b.amount - a.amount),
+      unneeded: Object.entries(stock).filter(([t]) => !usedHere.has(+t) && !madeHere.has(+t)).map(([t, a]) => ({ name: name(+t), amount: a })) };   // e.g. a commodity sent to the wrong planet
+  });
+}
+let piBusy = false;
+const piMsg = (text, bad) => { const m = $("pi-msg"); m.hidden = !text; m.textContent = text || ""; m.classList.toggle("bad", !!bad); };
+async function syncChar(c) { try { c.planets = await fetchPlanets(c.id, await accessFor(c.id)); c.at = Date.now(); c.err = null; } catch (e) { c.err = e.grant ? "log in again" : e.message; } save(); }
+async function syncAll(only) { if (piBusy) return; piBusy = true; renderPlanets();
+  for (const c of cfg.chars.filter(c => !only || only(c))) await syncChar(c); piBusy = false; renderPlanets(); }
+// Back from EVE's login: the code for a token, the pilot added (or logged in again), their colonies read
+async function finishLogin() {
+  const q = new URLSearchParams(location.search); if (!q.has("code") && !q.has("error")) return; history.replaceState(null, "", SSO_CB);
+  if (q.has("error")) { piMsg(`EVE's login didn't finish: ${q.get("error_description") || q.get("error")}.`, true); return; }
+  let p = null; try { p = JSON.parse(localStorage.getItem(LS + "-sso")); } catch (e) {}
+  if (!p || p.state !== q.get("state")) { piMsg("That login is from an older attempt. Log in again.", true); return; }
+  piMsg("Linking…");
+  try { const tok = await tokenRequest({ grant_type: "authorization_code", code: q.get("code"), code_verifier: p.verifier }), j = jwtPayload(tok.access_token), id = +String(j.sub).split(":").pop();
+    try { localStorage.removeItem(LS + "-sso"); } catch (e) {}
+    saveToken(id, tok.refresh_token); accessCache[id] = { tok: tok.access_token, exp: Date.now() + (tok.expires_in || 1199) * 1000 };
+    let c = cfg.chars.find(x => x.id === id); if (!c) cfg.chars.push(c = { id, planets: [] }); c.name = j.name; save();
+    piMsg(`${j.name} is linked. Reading their colonies…`); await syncAll(x => x.id === id); piMsg(""); }
+  catch (e) { piMsg(`Couldn't link the pilot: ${e.message}.`, true); } }
+
+// When a planet stops: the earliest of an extractor expiring or a factory input running out
+function planetFinish(pl) { const cands = [];
+  for (const e of pl.extractors || []) if (e.end) cands.push({ end: e.end, why: `Extractor stops (${e.product})` });
+  for (const i of pl.inputs || []) cands.push({ end: i.end, why: `Runs out of ${i.name}`, input: i });
+  return cands.sort((a, b) => a.end - b.end)[0] || null; }
+// What to drop in a planet's launch pads now, per input, so it all fits at once: the space free at the visit, plus what the factories took out since, less what the
+// planet made since; each launch pad filled on its own space, everything brought to last as long as the one that runs out first. null without volumes
+function padFill(pl, ranOf) {
+  const ins = pl.inputs || []; if (!pl.pad || !ins.length || ins.some(i => !i.vol)) return null;
+  const now = ins.map(i => Math.max(0, i.stock - i.perHour * ranOf(i))), ran = Math.max(...ins.map(ranOf));
+  const made = new Set((pl.makes || []).map(m => m.name)), put = (T, k, s) => made.has(ins[k].name) ? 0 : Math.max(0, (ins[k].perHour * T - now[k]) * s);   // an input made here too isn't brought
+  const pads = (pl.pads || []).filter(P => ins.some(i => P.ins[i.name])), spaces = pads.length ? pads.map(P => ({ P, sh: (i) => (P.ins[i.name] || {}).share || 0, at: (i) => (P.ins[i.name] || {}).pad || 0 })) : [{ P: pl.pad, sh: () => 1, at: (i) => i.pad || 0 }];
+  const T = Math.min(...spaces.map(({ P, sh, at }) => {
+    const free = P.cap - P.used - P.grow * ran + ins.reduce((a, i, k) => a + Math.min(at(i), (i.stock - now[k]) * sh(i)) * i.vol, 0);
+    const fits = (T) => ins.reduce((a, i, k) => a + Math.floor(put(T, k, sh(i))) * i.vol, 0) <= free + 1e-6;
+    let lo = 0, hi = 1e5; for (let n = 0; n < 60; n++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; } return lo; }));
+  return new Map(ins.map((i, k) => [i.name, Math.floor(put(T, k, 1))])); }
+const qty = (n) => n >= 1e6 ? (n / 1e6).fx(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : Math.round(n).toLocaleString();
+const left = (ms) => { if (ms <= 0) return "Ready"; const m = Math.ceil(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`; };
+const fmtDate = (t) => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+const statTile = (l, v, sub, col) => `<div class="slot-tile"><div class="label">${l}</div><span class="big-num"${col ? ` style="color:${col}"` : ""}>${v}</span>${sub ? `<div class="muted">${sub}</div>` : ""}</div>`;
+// With a daily harvest time on, a planet stopping more than `gap` hours before that day's harvest belongs to the day before
+function harvestDay(t) { const hv = cfg.hv; if (!hv.on) return t;
+  const [hh, mm] = hv.time.split(":").map(Number), cut = new Date(t); cut.setHours(hh, mm, 0, 0);
+  return cut.getTime() - t > (+hv.gap || 0) * 3600e3 ? t - 864e5 : t; }
+// One-line week: already stopped, then today and the next six days; one entry per pilot (how many planets stop that day, the first time)
+function renderWeek(rows, now) {
+  const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(day0); d.setDate(d.getDate() + i); return d; });
+  const byChar = (list) => { const m = new Map(); for (const r of list) { const e = m.get(r.c.name) || { n: 0, first: Infinity, planets: [] }; e.n++; e.first = Math.min(e.first, r.fin.end); e.planets.push(r.pl.name); m.set(r.c.name, e); } return [...m.entries()].sort((a, b) => a[1].first - b[1].first); };
+  const ev = ([nm, e], past) => `<div class="ev" title="${esc(e.planets.join(", "))}">${esc(nm)}${e.n > 1 ? ` <span class="muted">×${e.n}</span>` : ""}${past ? "" : ` <b>${new Date(e.first).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</b>`}</div>`;
+  const shown = (t) => Math.max(day0.getTime(), harvestDay(t)), done = byChar(rows.filter(r => r.fin && r.fin.end <= now));
+  let html = `<div class="day past"><h4>Stopped</h4>${done.length ? done.map(x => ev(x, true)).join("") : `<span class="muted" style="font-size:.8rem">None</span>`}</div>`;
+  days.forEach((d, i) => { const next = new Date(d); next.setDate(next.getDate() + 1);
+    const list = byChar(rows.filter(r => r.fin && r.fin.end > now && shown(r.fin.end) >= d.getTime() && shown(r.fin.end) < next.getTime()));
+    html += `<div class="day${i === 0 ? " today" : ""}"><h4>${i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString([], { weekday: "short", day: "numeric" })}</h4>${list.map(x => ev(x, false)).join("")}</div>`; });
+  $("pi-week").innerHTML = html; }
+// Grouped tables fold by their group rows, remembered
+function foldGroups(tbl) { let hide = false;
+  for (const tr of tbl.tBodies[0] ? tbl.tBodies[0].rows : []) { if (tr.classList.contains("group")) { hide = !!cfg.folds["g:" + tbl.id + ":" + tr.dataset.fold]; tr.classList.toggle("shut", hide); } else tr.hidden = hide; } }
+document.addEventListener("click", (e) => { const g = e.target.closest("tr.group"); if (!g) return; const tbl = g.closest("table"), k = "g:" + tbl.id + ":" + g.dataset.fold; cfg.folds[k] = !cfg.folds[k]; save(); foldGroups(tbl); });
+function renderPlanets() {
+  const now = Date.now(), tk = tokens(), has = cfg.chars.length, hv = cfg.hv;
+  $("pi-login").classList.toggle("primary", !has); $("pi-login").textContent = has ? "Add a pilot" : "Log in with EVE Online";
+  $("pi-refresh").hidden = !cfg.chars.some(c => tk[c.id]); $("pi-refresh").disabled = piBusy; $("pi-refresh").textContent = piBusy ? "Reading…" : "Refresh from ESI";
+  for (const id of ["pi-summary", "pi-hv", "pi-week", "pi-note"]) $(id).hidden = !has; $("pic-panel").hidden = $("piw-panel").hidden = !has;
+  $("pi-pilots").innerHTML = has ? cfg.chars.map(c => `<span class="chip"><img src="https://images.evetech.net/characters/${c.id}/portrait?size=32" alt="" width="20" height="20"> ${esc(c.name)}${c.err ? ` <span class="pill bad" title="${esc(c.err)}">${c.err === "log in again" ? "Log in again" : "Not read"}</span>` : ""} <button type="button" class="link" data-pi-rm="${c.id}" title="Remove this pilot and its login from this browser">Remove</button></span>`).join("")
+    : `<p class="muted" style="margin:0">Log in to see your pilots' colonies. The page asks EVE only to read your planets; the login stays in this browser.</p>`;
+  if (!has) return;
+  const latest = Math.max(0, ...cfg.chars.map(c => c.at || 0)); $("pi-status").textContent = latest ? `Updated ${ago(latest)}` : "";
+  $("pi-hv-on").checked = !!hv.on; const [hs, ms] = hv.time.split(":"); $("pi-hv-h").value = hs; $("pi-hv-m").value = ms; if (document.activeElement !== $("pi-gap")) $("pi-gap").value = hv.gap;
+  const rows = cfg.chars.flatMap(c => (c.planets || []).map(pl => ({ c, pl, fin: planetFinish(pl) })));
+  const errs = cfg.chars.filter(c => c.err), notes = [];
+  if (errs.length) notes.push(`Planets couldn't be read for ${errs.map(c => `${esc(c.name)} (${esc(c.err)})`).join(", ")}.`);
+  notes.push("Factory planets: time left is the stock of each input divided by what the factories use per hour, counted from the last time you opened the colony in game (ESI only updates stock then). Inputs made on the same planet are netted out.");
+  $("pi-note").innerHTML = `<div class="notice" style="display:grid;gap:4px">${notes.map(n => `<span>${n}</span>`).join("")}</div>`;
+  renderPiWho(rows); renderWeek(rows, now);
+  const stopped = rows.filter(r => r.fin && r.fin.end <= now).length, soon = rows.filter(r => r.fin && r.fin.end > now && r.fin.end - now < 864e5).length;
+  const next = rows.filter(r => r.fin && r.fin.end > now).sort((a, b) => a.fin.end - b.fin.end)[0];
+  $("pi-summary").innerHTML = statTile("Colonies", rows.length, `${rows.filter(r => r.pl.factories).length} with factories`) + statTile("Stopped", stopped, "need restocking or a restart", stopped ? "var(--bad)" : "")
+    + statTile("Stopping within 24 h", soon, "&nbsp;") + `<div class="slot-tile"><div class="label">Next to stop</div><span class="big-num" style="font-size:1.2rem">${next ? left(next.fin.end - now) : "—"}</span><div class="muted">${next ? `${esc(next.pl.name)} · ${esc(next.c.name)}` : "Nothing running"}</div></div>`;
+  if (!rows.length) { $("pi-table").innerHTML = `<tbody><tr><td class="muted">${piBusy ? "Reading…" : "No colonies on these pilots."}</td></tr></tbody>`; return; }
+  rows.sort((a, b) => (a.fin == null) - (b.fin == null) || ((a.fin && a.fin.end) || 0) - ((b.fin && b.fin.end) || 0));
+  const piStatus = ({ fin }) => !fin ? 3 : fin.end <= now ? 0 : fin.end - now < 864e5 ? 1 : 2, piGroups = ["Stopped", "Within 24 h", "Later", "Not running"];
+  $("pi-table").innerHTML = `<thead><tr><th scope="col">Stops at</th><th scope="col">Time left</th><th scope="col">Why it stops</th><th scope="col">Pilot</th><th scope="col">Planet</th><th scope="col">Produces</th><th scope="col">Stock on planet now</th><th scope="col">Seen in game</th></tr></thead><tbody>${rows.map(({ c, pl, fin }, i) => {
+    const end = fin && fin.end, st = piStatus({ fin }), head = !i || piStatus(rows[i - 1]) !== st ? `<tr class="group" data-fold="${piGroups[st]}"><th colspan="8" scope="colgroup">${piGroups[st]} <span class="muted num">${rows.filter(r => piStatus(r) === st).length}</span></th></tr>` : "";
+    // Stock seen in game, less what the factories used since: factories stop when one of their inputs runs out, the others keep going
+    const ins = pl.inputs || [], ranOf = (i) => Math.max(0, Math.min(now, ...ins.filter(x => x.k === i.k).map(x => x.end)) - pl.lastUpdate) / 3600e3, nowOf = (i) => Math.max(0, i.stock - i.perHour * ranOf(i));
+    // In storage now, as the game shows it: each factory takes a cycle's worth into its own buffer when a cycle starts
+    const inStore = (i) => { const C = i.cyc || []; if (!C.length || Math.abs(C.reduce((a, [, T, q]) => a + q * 3600e3 / T, 0) - i.perHour) > 1e-6) return nowOf(i);
+      const t = pl.lastUpdate + ranOf(i) * 3600e3; return Math.max(0, i.stock - i.buf - C.reduce((a, [s, T, q]) => a + q * (Math.floor((t - s) / T) - Math.floor((pl.lastUpdate - s) / T)), 0)); };
+    const tl = !fin ? `<span class="muted">${pl.factories ? (pl.unknownSch ? "Recipe unknown" : "Nothing consumed") : "Idle"}</span>` : end <= now ? `<span class="pill bad">Stopped</span>` : end - now < 864e5 ? `<span class="pill mid">${left(end - now)}</span>` : `<b class="num">${left(end - now)}</b>`;
+    const why = fin ? (fin.input ? `${esc(fin.why)}<div class="label">${qty(nowOf(fin.input))} left · uses ${qty(fin.input.perHour)}/h</div>` : esc(fin.why)) : "—";
+    const prods = (pl.makes && pl.makes.length) ? pl.makes.map(m => `${esc(m.name)} <span class="muted num">${qty(m.perHour)}/h</span>`).join("<br>") : [...new Set((pl.extractors || []).map(e => e.product))].map(esc).join("<br>") || `<span class="muted">—</span>`;
+    // Inputs first (also those already gone), each with what fits in the launch pads for it now: click to copy
+    const fills = padFill(pl, ranOf), items = [...ins.map(x => ({ name: x.name, amount: Math.round(inStore(x)), fill: fills ? fills.get(x.name) : 0 })), ...pl.stock.filter(it => !ins.some(x => x.name === it.name))];
+    const fillBtn = (it) => it.fill ? ` <button type="button" class="link num" data-copy="${it.fill}" title="What fits in the launch pads for it now, shared between the inputs so they last as long. Click to copy">+${it.fill.toLocaleString()}</button>` : "";
+    const k = Math.max(4, ins.length), stock = items.length ? items.slice(0, k).map(it => `${esc(it.name)} <span class="num muted">${Math.round(it.amount).toLocaleString()}</span>${fillBtn(it)}`).join("<br>") + (items.length > k ? `<br><span class="muted" title="${esc(items.slice(k).map(it => it.name + " " + Math.round(it.amount).toLocaleString()).join(", "))}">+${items.length - k} more</span>` : "") : `<span class="muted">Empty</span>`;
+    return `${head}<tr><th scope="row">${end ? fmtDate(end) : "—"}</th><td>${tl}</td><td style="white-space:normal;min-width:170px">${why}</td><td>${esc(c.name)}</td><td>${esc(pl.name)}${(pl.unneeded || []).length && !pl.unknownSch ? ` <span class="pill bad" style="cursor:help" title="${esc("Nothing on this planet uses or makes:\n" + pl.unneeded.map(u => `${u.name} ×${Math.round(u.amount).toLocaleString()}`).join("\n") + "\nMove it out, or check the factory setup.")}">⚠ ${pl.unneeded.length === 1 ? esc(pl.unneeded[0].name) : pl.unneeded.length + " items"} not needed</span>` : ""}<div class="label">${esc(pl.type)}${pl.system ? " · " + esc(pl.system) : ""}</div></td><td>${prods}</td><td style="white-space:normal;min-width:170px">${stock}</td><td>${pl.lastUpdate ? ago(pl.lastUpdate) : "—"}</td></tr>`;
+  }).join("")}</tbody>`;
+  foldGroups($("pi-table"));
+}
+// Who makes what: per pilot, the products of their highest tier (factory output, or what they extract), summed over their colonies, and how much is on their planets now
+function renderPiWho(rows) {
+  const tbl = $("piw-table"), now = Date.now(), by = new Map();
+  for (const { c, pl, fin } of rows) { const P = by.get(c) || by.set(c, new Map()).get(c);
+    // On planets now: what the colony held when last opened in game, plus what it made since (until it stopped); a product made from what the planet
+    // makes itself keeps coming out one cycle (an hour) per step after the one that ran out
+    const ran = (end) => Math.max(0, Math.min(now, end || now) - (pl.lastUpdate || now)) / 3600e3, seen = (t) => (pl.stock || []).filter(s => s.t === t).reduce((a, s) => a + (s.amount || 0), 0);
+    const stopT = fin && (fin.input ? tierOf(fin.input.t) : 0), lag = (t) => stopT != null ? Math.max(0, tierOf(t) - stopT - 1) : 0;
+    const out = (pl.makes || []).length ? pl.makes.map(m => [m.t, m.perHour, ran(fin && fin.end && fin.end + lag(m.t) * 3600e3)]) : (pl.extractors || []).filter(e => e.cycle).map(e => [e.t, e.qty * 3600 / e.cycle, ran(e.end)]);
+    const here = new Set();
+    for (const [t, h, hrs] of out) { const x = P.get(t) || P.set(t, { t, h: 0, n: 0, stock: 0, tier: tierOf(t) }).get(t); x.h += h; x.stock += h * hrs; if (!here.has(t)) { here.add(t); x.n++; x.stock += seen(t); } } }
+  const L = [...by].map(([c, P]) => { const all = [...P.values()], top = Math.max(-1, ...all.map(x => x.tier)); return { c, top, prods: all.filter(x => x.tier === top).sort((a, b) => name(a.t).localeCompare(name(b.t))) }; });
+  if (!L.length) { tbl.innerHTML = `<tbody><tr><td class="muted">No colonies yet.</td></tr></tbody>`; return; }
+  const tiers = [...new Set(L.map(x => x.top))].sort((a, b) => b - a), lab = (k) => k ? "P" + k : "Raw (P0)";
+  const n = (v) => `<td class="num">${v.toLocaleString(undefined, { maximumFractionDigits: v < 10 ? 1 : 0 })}</td>`;
+  tbl.innerHTML = `<thead><tr><th scope="col">Pilot</th><th scope="col">Makes</th><th scope="col" class="num">Per hour</th><th scope="col" class="num">Per day</th><th scope="col" class="num">Per week</th><th scope="col" class="num" title="What the colonies held when last opened in game, plus what they made since">On planets now</th><th scope="col" class="num">Colonies</th></tr></thead><tbody>${tiers.map(k => { const X = L.filter(x => x.top === k);
+    return `<tr class="group" data-fold="${lab(k)}"><th colspan="7" scope="colgroup">${lab(k)} <span class="muted num">${X.length}</span></th></tr>` + X.flatMap(x => x.prods.map(m => `<tr><th scope="row">${esc(x.c.name)}</th><td>${icon(m.t)} ${esc(name(m.t))}</td>${n(m.h)}${n(m.h * 24)}${n(m.h * 168)}${n(Math.round(m.stock))}<td class="num">${m.n}</td></tr>`)).join(""); }).join("")}</tbody>`;
+  foldGroups(tbl);
+}
+(() => { const h = $("pi-hv-h"), m = $("pi-hv-m");
+  h.innerHTML = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0")).map(v => `<option>${v}</option>`).join(""); m.innerHTML = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0")).map(v => `<option>${v}</option>`).join("");
+  $("pi-hv-on").addEventListener("change", (e) => { cfg.hv.on = e.target.checked; save(); renderPlanets(); });
+  for (const s of [h, m]) s.addEventListener("change", () => { cfg.hv.time = h.value + ":" + m.value; save(); renderPlanets(); });
+  $("pi-gap").addEventListener("change", (e) => { const v = decRead(e.target.value); cfg.hv.gap = isFinite(v) && v >= 0 ? v : 5; save(); renderPlanets(); });
+  $("pi-login").addEventListener("click", login); $("pi-refresh").addEventListener("click", () => syncAll());
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-pi-rm]"); if (!b) return; const id = +b.dataset.piRm; saveToken(id, null); cfg.chars = cfg.chars.filter(c => c.id !== id); save(); renderPlanets(); });
+})();
+// Any button with data-copy copies its value
+document.addEventListener("click", async (e) => { const b = e.target.closest("button[data-copy]"); if (!b) return; const t0 = b.textContent;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch (err) { b.textContent = "Couldn't copy"; } setTimeout(() => { b.textContent = t0; }, 1200); });
+
 /* ---------- page ---------- */
 const renderAll = () => { cfg.price = validPricing(cfg.price); cfg.inP = validPricing(cfg.inP); cfg.outP = validPricing(cfg.outP);
-  renderPimap(); pitChainRender(); pitTplRender(); $("pit-status").textContent = busy ? "Reading prices from ESI and the demand sheet…" : ""; };
+  renderPlanets(); renderPimap(); pitChainRender(); pitTplRender(); $("pit-status").textContent = busy ? "Reading prices from ESI and the demand sheet…" : ""; };
 document.addEventListener("change", (e) => { const d = e.target.dataset || {};
   if (d.pim) { cfg[d.pim] = e.target.value; save(); renderPimap(); return; }
   if (!d.pit) return; const [a, b] = d.pit.split("."), o = b ? cfg[a] : cfg;
   o[b || a] = e.target.type === "checkbox" ? e.target.checked : e.target.value; save(); pitChainRender(); pitTplRender(); });
 // Every panel folds from its title, remembered
-document.querySelectorAll(".panel").forEach((p, i) => { const h = p.querySelector("h2"); p.classList.toggle("folded", !!cfg.folds[i]);
-  h.addEventListener("click", () => { cfg.folds[i] = p.classList.toggle("folded"); save(); if (!cfg.folds[i]) pimPaint(); }); });
+document.querySelectorAll(".panel").forEach((p) => { const h = p.querySelector("h2"), k = "p:" + h.textContent; p.classList.toggle("folded", !!cfg.folds[k]);
+  h.addEventListener("click", () => { cfg.folds[k] = p.classList.toggle("folded"); save(); if (!cfg.folds[k]) pimPaint(); }); });
 window.addEventListener("resize", () => pimPaint());
+setInterval(renderPlanets, 60e3);   // time left moves on
 renderAll();
+finishLogin().then(() => syncAll(c => tokens()[c.id] && Date.now() - (c.at || 0) > 3600e3));   // colonies read again after an hour
 Promise.all([ensurePrices(ALL), pitDemLoad()]).finally(() => { busy = false; renderAll(); });
 </script>
 </body>
