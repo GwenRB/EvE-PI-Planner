@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PI planner · P1 and P2</title>
+<link rel="icon" href="https://images.evetech.net/types/2014/icon?size=32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!-- The PI management page of EvE All in One, cut down to P0 → P1 → P2 to share on a static host (GitHub Pages).
+     Recipes, names and volumes are written in below from CCP's static data (pidata.py makes them); prices are read live from ESI (Jita 4-4);
+     settings and prices stay in the visitor's browser. Nothing here logs in to EVE. -->
+<style>
+@font-face { font-family: Shentox; font-display: swap; font-weight: 400; src: url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-Regular.woff2") format("woff2") }
+@font-face { font-family: Shentox; font-display: swap; font-weight: 600; src: url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-SemiBold.woff2") format("woff2") }
+:root {
+  --bg: #eef1f4; --panel: #ffffff; --panel-2: #f6f8fa; --ink: #16202b; --muted: #5a6876; --line: #d4dbe2; --accent: #b86d0a;
+  --good: #23784b; --bad: #a4402f; --bad-soft: #f5e0dc;
+  --f-display: Shentox, "Segoe UI", system-ui, sans-serif; --f-body: Shentox, "Segoe UI", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0c1218; --panel: #131b24; --panel-2: #18222d; --ink: #dde5ec; --muted: #8796a5; --line: #243140; --accent: #e9a540;
+  --good: #52c187; --bad: #e07b68; --bad-soft: #3a1b16; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0c1218; --panel: #131b24; --panel-2: #18222d; --ink: #dde5ec; --muted: #8796a5; --line: #243140; --accent: #e9a540;
+  --good: #52c187; --bad: #e07b68; --bad-soft: #3a1b16; color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-body) }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 20px }
+h1, h2 { font-family: var(--f-display); font-weight: 600; letter-spacing: .02em; margin: 0 }
+h1 { font-size: 1.6rem } h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; user-select: none }
+h2::before { content: "▾ "; color: var(--muted) } .panel.folded h2::before { content: "▸ " }
+.label { font-size: .72rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted) }
+.muted { color: var(--muted) }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--panel-2); border-radius: 4px; padding: 5px 10px }
+button:hover { border-color: var(--accent) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; min-width: 0 }
+select { max-width: 100% }
+textarea { width: 100%; font-family: var(--f-mono); font-size: .75rem; resize: vertical }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.notice { padding: 8px 12px; border: 1px dashed var(--line); border-radius: 4px; color: var(--muted); font-size: .85rem }
+.notice.bad { color: var(--bad); border-color: var(--bad); margin-top: 6px }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 10px; min-width: 0 }
+.panel.folded > :not(.bp-head), .panel.folded > .bp-head p, .panel.folded > .bp-head > :not(:first-child) { display: none }
+.bp-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: space-between } .bp-head > div:first-child { flex: 1 1 100%; min-width: 0 }
+.pill { display: inline-block; font-size: .74rem; padding: 1px 8px; border-radius: 10px; white-space: nowrap }
+.pill.bad { background: var(--bad-soft); color: var(--bad) }
+.pill.loc { background: color-mix(in srgb, var(--c) 26%, transparent); color: color-mix(in srgb, var(--c) 55%, var(--ink)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent); font-weight: 600 }
+.slot-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px }
+.slot-tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 6px }
+.big-num { font: 600 1.6rem var(--f-mono) }
+.scroller { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel) }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .88rem }
+th, td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: left }
+table .num { text-align: right; white-space: nowrap }
+thead th { position: sticky; top: 0; background: var(--panel-2); z-index: 2; font-family: var(--f-display); font-weight: 600; font-size: .9rem }
+#pit-chain thead th { cursor: pointer; user-select: none } #pit-chain thead th:hover { color: var(--accent) }
+tbody th { position: sticky; left: 0; background: var(--panel); z-index: 1; font-weight: 500; min-width: 140px }
+thead th:first-child { left: 0; z-index: 3 }
+tr.total > * { background: var(--panel-2); font-weight: 600 }
+.pim-grid { position: relative; display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 4px 0 8px }
+.pim-tier { display: flex; flex-direction: column; gap: 4px; flex: none } .pim-tier h3 { margin: 0; font-size: .78rem; text-align: center; font-weight: 600 }
+.pim-col { display: grid; grid-auto-flow: column; gap: 3px }
+.pim-arrow { color: var(--good); font-size: 1.1rem; flex: none }
+.pim-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1 } .pim-lines path { fill: none; stroke-width: 1.6; opacity: .75; stroke: var(--tc) }
+.pim-grid { --t0: #94a3b8; --t1: #22c55e; --t2: #3b82f6 } .t0 { --tc: var(--t0) } .t1 { --tc: var(--t1) } .t2 { --tc: var(--t2) } .pim-tier h3 { color: var(--tc) }
+.pim-c { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 3px; width: 152px; min-height: 30px; padding: 2px 4px 2px 3px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); cursor: pointer; position: relative; font-size: .76rem; line-height: 1.1; user-select: none }
+.pim-c img { grid-row: 1 / span 2 } .pim-c .nm { min-width: 0 }
+.pim-c .sub { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 4px; font-size: .68rem; white-space: nowrap } .pim-c .v { font-family: var(--f-mono) }
+.pim-c.in, .pim-c.out, .pim-c.cur:not(.sel) { background: color-mix(in srgb, var(--tc) 22%, var(--panel-2)); border-color: var(--tc) }
+.pim-c.sel { --sc: #ec4899; background: color-mix(in srgb, var(--sc) 22%, var(--panel-2)); border-color: var(--sc); box-shadow: inset 0 0 0 2px var(--sc) }
+.pim-c.cur { outline: 2px solid var(--ink); outline-offset: 1px } .pim-c.off { opacity: .28 }
+.pim-c .v.lo, .pim-leg.lo { color: var(--good) } .pim-c .v.mid, .pim-leg.mid { color: #c9a227 } .pim-c .v.hi, .pim-leg.hi { color: var(--bad) }
+.pim-planets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px } .pim-planets button { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem } .pim-planets button.off { opacity: .45; text-decoration: line-through }
+.pim-info { min-height: 3.2em; margin-top: 8px; font-size: .85rem }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>PI planner</h1><p class="muted" style="margin:4px 0 0">Planetary industry from raw materials to refined commodities (P0 → P1 → P2): what each is made from, what a factory planet earns, and planet layouts to load in game. Prices from Jita 4-4, read live from ESI; recipes from CCP's static data.</p></header>
+
+  <section class="panel"><div class="bp-head"><div><h2>PI mapper</h2><p class="muted" style="margin:4px 0 0">Every commodity from raw materials to refined ones. Point at one to see what it's made from and what it makes, each tier in its own colour, with a line along each recipe; click one to keep it shown; switch planet types off to see what's left to make.</p></div>
+      <div class="toolbar"><label class="label" for="pim-price">Prices</label><select id="pim-price" data-pim="price"></select><label class="label" for="pim-show">Show</label><select id="pim-show" data-pim="show"><option value="item">ISK per item</option><option value="m3">ISK per m³</option><option value="gap">Jita buy/sell gap %</option><option value="none">Nothing</option></select></div></div>
+    <div id="pim-grid" class="pim-grid" aria-label="Planetary commodities by tier"></div>
+    <div id="pim-planets" class="pim-planets" aria-label="Planet types"></div>
+    <div id="pim-info" class="pim-info"></div>
+    <p class="muted" style="font-size:.8rem;margin:6px 0 0"><span class="pim-leg lo">Cheap</span> <span class="pim-leg mid">moderate</span> <span class="pim-leg hi">expensive</span> within each tier. Click a commodity to keep its links shown while you move (click it again, or the background, to let go). A planet type: click to switch it, double-click to keep only it (again for all).</p>
+    <div id="pim-note"></div>
+  </section>
+
+  <section class="panel"><div class="bp-head"><div><h2>Chain profits</h2><p class="muted" style="margin:4px 0 0">What one cycle of a factory planet making P2 from P1 earns, for every P2: the P1 bought, customs on them and on the product, and the product sold. Point at Inputs to see what is brought in. Click a column title to sort.</p></div><div class="toolbar" id="pit-chain-bar"></div></div>
+    <div id="pit-status" class="muted" role="status"></div>
+    <div class="scroller"><table id="pit-chain"></table></div><div id="pit-chain-note"></div></section>
+
+  <section class="panel"><div class="bp-head"><div><h2>Planet templates</h2><p class="muted" style="margin:4px 0 0">A planet layout to load in game: an extraction planet (P0 → P1), or a factory planet making a P2 from the P1 you bring in. Its CPU, power, cost and what it earns.</p></div><div class="toolbar" id="pit-tpl-bar"></div></div>
+    <div id="pit-tpl"></div></section>
+</div>
+<script>
+"use strict";
+// CCP's static data (build 3754864), made by pidata.py: types { id: [name, m³] }, sch [[product, quantity, cycle seconds, [[input, quantity]…]]…]
+const DATA = {"types":{"44":["Enriched Uranium",0.75],"2073":["Microorganisms",0.005],"2267":["Base Metals",0.005],"2268":["Aqueous Liquids",0.005],"2270":["Noble Metals",0.005],"2272":["Heavy Metals",0.005],"2286":["Planktic Colonies",0.005],"2287":["Complex Organisms",0.005],"2288":["Carbon Compounds",0.005],"2305":["Autotrophs",0.005],"2306":["Non-CS Crystals",0.005],"2307":["Felsic Magma",0.005],"2308":["Suspended Plasma",0.005],"2309":["Ionic Solutions",0.005],"2310":["Noble Gas",0.005],"2311":["Reactive Gas",0.005],"2312":["Supertensile Plastics",0.75],"2317":["Oxides",0.75],"2319":["Test Cultures",0.75],"2321":["Polyaramids",0.75],"2327":["Microfiber Shielding",0.75],"2328":["Water-Cooled CPU",0.75],"2329":["Biocells",0.75],"2389":["Plasmoids",0.19],"2390":["Electrolytes",0.19],"2392":["Oxidizing Compound",0.19],"2393":["Bacteria",0.19],"2395":["Proteins",0.19],"2396":["Biofuels",0.19],"2397":["Industrial Fibers",0.19],"2398":["Reactive Metals",0.19],"2399":["Precious Metals",0.19],"2400":["Toxic Metals",0.19],"2401":["Chiral Structures",0.19],"2463":["Nanites",0.75],"3645":["Water",0.19],"3683":["Oxygen",0.19],"3689":["Mechanical Parts",0.75],"3691":["Synthetic Oil",0.75],"3693":["Fertilizer",0.75],"3695":["Polytextiles",0.75],"3697":["Silicate Glass",0.75],"3725":["Livestock",0.75],"3775":["Viral Agent",0.75],"3779":["Biomass",0.19],"3828":["Construction Blocks",0.75],"9828":["Silicon",0.19],"9830":["Rocket Fuel",0.75],"9832":["Coolant",0.75],"9836":["Consumer Electronics",0.75],"9838":["Superconductors",0.75],"9840":["Transmitter",0.75],"9842":["Miniature Electronics",0.75],"15317":["Genetically Enhanced Livestock",0.75]},"sch":[[44,5,3600,[[2399,40],[2400,40]]],[2312,5,3600,[[3683,40],[3779,40]]],[2317,5,3600,[[2392,40],[3683,40]]],[2319,5,3600,[[2393,40],[3645,40]]],[2321,5,3600,[[2392,40],[2397,40]]],[2327,5,3600,[[2397,40],[9828,40]]],[2328,5,3600,[[2398,40],[3645,40]]],[2329,5,3600,[[2396,40],[2399,40]]],[2389,20,1800,[[2308,3000]]],[2390,20,1800,[[2309,3000]]],[2392,20,1800,[[2311,3000]]],[2393,20,1800,[[2073,3000]]],[2395,20,1800,[[2287,3000]]],[2396,20,1800,[[2288,3000]]],[2397,20,1800,[[2305,3000]]],[2398,20,1800,[[2267,3000]]],[2399,20,1800,[[2270,3000]]],[2400,20,1800,[[2272,3000]]],[2401,20,1800,[[2306,3000]]],[2463,5,3600,[[2393,40],[2398,40]]],[3645,20,1800,[[2268,3000]]],[3683,20,1800,[[2310,3000]]],[3689,5,3600,[[2398,40],[2399,40]]],[3691,5,3600,[[2390,40],[3683,40]]],[3693,5,3600,[[2393,40],[2395,40]]],[3695,5,3600,[[2396,40],[2397,40]]],[3697,5,3600,[[2392,40],[9828,40]]],[3725,5,3600,[[2395,40],[2396,40]]],[3775,5,3600,[[2393,40],[3779,40]]],[3779,20,1800,[[2286,3000]]],[3828,5,3600,[[2398,40],[2400,40]]],[9828,20,1800,[[2307,3000]]],[9830,5,3600,[[2389,40],[2390,40]]],[9832,5,3600,[[2390,40],[3645,40]]],[9836,5,3600,[[2400,40],[2401,40]]],[9838,5,3600,[[2389,40],[3645,40]]],[9840,5,3600,[[2389,40],[2401,40]]],[9842,5,3600,[[2401,40],[9828,40]]],[15317,5,3600,[[2395,40],[3779,40]]]]};
+
+/* ---------- shared bits (the app's own helpers) ---------- */
+const $ = (id) => document.getElementById(id);
+Number.prototype.fx = function (d) { return this.toLocaleString([], { minimumFractionDigits: d, maximumFractionDigits: d }); };
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isk = (n) => Math.abs(n) >= 1e12 ? (n / 1e12).fx(2) + "T" : Math.abs(n) >= 1e9 ? (n / 1e9).fx(2) + "B" : Math.abs(n) >= 1e6 ? (n / 1e6).fx(1) + "M" : Math.round(n).toLocaleString();
+const numShort = (n) => { const a = Math.abs(n), u = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "k"]].find(([d]) => a >= d * 0.9995); if (!u) return Math.round(n).toLocaleString(); const v = n / u[0]; return (Math.abs(v) >= 9.95 ? Math.round(v) : +v.toFixed(1)).toLocaleString() + u[1]; };
+const fmtDur = (sec) => { const m = sec / 60; if (m >= 1440) { const H = Math.round(m / 60); return `${Math.floor(H / 24)}d ${H % 24}h`; } const M = Math.max(1, Math.round(m)); return M >= 60 ? `${Math.floor(M / 60)}h ${M % 60}m` : `${M}m`; };
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+const decRead = (v) => parseFloat(String(v ?? "").replace(/[\s  ]/g, "").replace(",", "."));
+// Counts typed with any separators (1,000 1.000 1 000 1'000): digits only, these fields hold whole numbers
+const rxNum = (v, d = 0) => { const n = parseInt(String(v ?? "").replace(/\D/g, ""), 10); return isFinite(n) ? n : d; };
+const netMsg = (e) => (e && e.message && !/failed to fetch|networkerror|load failed/i.test(e.message)) ? e.message : "no connection, or the service refused the request";
+const icon = (t, size = 24) => `<img src="https://images.evetech.net/types/${t}/icon?size=32" alt="" width="${size}" height="${size}" loading="lazy" style="vertical-align:middle;border-radius:3px" onerror="this.style.visibility='hidden'">`;
+function parseTable(text) {
+  text = text.replace(/\r/g, ""); const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { row.push(cell.trim()); cell = ""; } else if (ch === "\n") { row.push(cell.trim()); rows.push(row); row = []; cell = ""; } else cell += ch; }
+  if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
+  return rows.filter(r => r.some(Boolean)); }
+
+// Settings, prices and the demand sheet stay in this browser (nothing is sent anywhere)
+const LS = "pi-planner";
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) {}
+cfg = Object.assign({ price: "jsv", show: "item", off: [], inP: "split", outP: "split", tax: "", sort: null, prices: {}, folds: {},
+  tpl: { kind: "ext", pl: 2014, cc: 4, diam: "10000", p1: 0, n: "8", store: true, ecu: true, heads: "10", prod: 0, top: "1", pads: "2" } }, cfg);
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {} };
+
+/* ---------- prices: Jita 4-4's best orders (the app's Jita pricings) ---------- */
+const PRICE_MODES = { jsv: "Jita sell", jbv: "Jita buy", split: "Jita split" };
+const pricingOptions = (cur) => Object.entries(PRICE_MODES).map(([k, n]) => `<option value="${k}"${k === cur ? " selected" : ""}>${n}</option>`).join("");
+const validPricing = (p) => PRICE_MODES[p] ? p : "split";
+// One mode's price; a missing side falls back to the other one; no order on either side (or never read) = no price, never 0
+function priceIn(mode, t) { const q = cfg.prices[t]; if (!q) return null; const sv = q.p || 0, bv = q.b || 0;
+  if (mode === "jsv") return sv || bv || null; if (mode === "jbv") return bv || sv || null; return (sv && bv ? (sv + bv) / 2 : sv || bv) || null; }
+let priceErr = "";
+// Both sides of each item's book in The Forge: the best at Jita 4-4 (sell: the region's best when the station has none), read again after 30 minutes
+async function ensurePrices(ids) {
+  const need = ids.filter(t => !cfg.prices[t] || Date.now() - cfg.prices[t].at > 1800e3); let i = 0; priceErr = "";
+  const one = async (t) => { let page = 1, pages = 1, st = Infinity, rg = Infinity, bv = 0;
+    do { const r = await fetch(`https://esi.evetech.net/latest/markets/10000002/orders/?datasource=tranquility&order_type=all&type_id=${t}&page=${page}`);
+      if (!r.ok) { if (r.status === 404) break; throw new Error("ESI answered " + r.status); }   // refused: not the same as nobody selling it
+      pages = +r.headers.get("X-Pages") || 1;
+      for (const o of await r.json()) { const here = o.location_id === 60003760;
+        if (o.is_buy_order) { if (here && o.price > bv) bv = o.price; } else { if (here && o.price < st) st = o.price; if (o.price < rg) rg = o.price; } }
+    } while (++page <= Math.min(pages, 5));
+    cfg.prices[t] = { p: isFinite(st) ? st : isFinite(rg) ? rg : 0, b: bv, at: Date.now() }; };
+  await Promise.all(Array.from({ length: 6 }, async () => { while (i < need.length) { const t = need[i++]; try { await one(t); } catch (e) { priceErr = netMsg(e); } } }));
+  save(); }
+const noPriceNote = (mode, items, what) => !items.length ? "" : `<div class="notice bad"><b>${items.length} item${items.length === 1 ? " has" : "s have"} no price in ${PRICE_MODES[mode]}</b>: ${esc(items.slice(0, 12).map(t => name(t)).join(", "))}${items.length > 12 ? "…" : ""} · ${what}.${priceErr ? ` Some prices couldn't be read (${esc(priceErr)}): reload the page to try again.` : ""}</div>`;
+
+/* ---------- PI mapper ---------- */
+const PIM_PLANETS = [[2016, "Barren"], [13, "Gas"], [12, "Ice"], [2015, "Lava"], [2014, "Oceanic"], [2063, "Plasma"], [2017, "Storm"], [11, "Temperate"]];
+const PIM_RAW = { 2016: [2268, 2267, 2288, 2073, 2270], 13: [2268, 2267, 2309, 2310, 2311], 12: [2268, 2272, 2073, 2310, 2286], 2015: [2267, 2307, 2272, 2306, 2308],
+  2014: [2268, 2288, 2287, 2073, 2286], 2063: [2267, 2272, 2270, 2306, 2308], 2017: [2268, 2267, 2309, 2310, 2308], 11: [2268, 2305, 2288, 2287, 2073] };
+const PIM_TIERS = ["Raw materials (P0)", "Processed (P1)", "Refined (P2)"];
+const PI_POCO = { 1: 400, 2: 7200 };   // customs base value per unit by tier (CCP's)
+const name = (t) => (DATA.types[t] || [String(t)])[0], vol = (t) => (DATA.types[t] || [])[1] || 0;
+// Recipes by product (q made per cycle, h hours per cycle, ins [[type, quantity]]) and the graph: ins / outs per commodity, tier (raw = an input nothing makes)
+const R = new Map(DATA.sch.map(([o, q, c, ins]) => [o, { q, h: c / 3600, ins }]));
+const G = (() => { const ins = new Map(), outs = new Map(), all = new Set();
+  for (const [o, r] of R) { all.add(o); ins.set(o, r.ins.map(x => x[0])); for (const [t] of r.ins) { all.add(t); (outs.get(t) || outs.set(t, []).get(t)).push(o); } }
+  const tier = new Map(), tf = (t) => { if (!tier.has(t)) tier.set(t, ins.has(t) ? 1 + Math.max(...ins.get(t).map(tf)) : 0); return tier.get(t); };
+  for (const t of all) tf(t);
+  return { ins, outs, tier, by: [0, 1, 2].map(k => [...all].filter(t => tier.get(t) === k).sort((a, b) => name(a).localeCompare(name(b)))) }; })();
+const ALL = G.by.flat();
+let pimSel = null, pimCur = null, busy = true;
+function pimMakeable(off) {
+  const raw = new Set(PIM_PLANETS.filter(([id]) => !off.includes(id)).flatMap(([id]) => PIM_RAW[id])), ok = new Map();
+  const f = (t) => { if (!ok.has(t)) ok.set(t, G.ins.has(t) ? G.ins.get(t).every(f) : raw.has(t)); return ok.get(t); };
+  for (const t of ALL) f(t); return ok; }
+const pimVal = (t) => { const pr = priceIn(cfg.price, t), v = vol(t);
+  if (cfg.show === "item") return pr; if (cfg.show === "m3") return pr != null && v ? pr / v : null;
+  if (cfg.show === "gap") { const sv = priceIn("jsv", t), bv = priceIn("jbv", t); return sv && bv ? (sv - bv) / sv * 100 : null; } return null; };
+function renderPimap() {
+  const grid = $("pim-grid"); $("pim-price").innerHTML = pricingOptions(cfg.price); $("pim-show").value = cfg.show;
+  const band = new Map(), fmt = (v) => cfg.show === "gap" ? `${v < 10 ? v.fx(1) : Math.round(v)}%` : numShort(v);
+  for (const L of G.by) { const vs = L.map(t => [t, pimVal(t)]).filter(x => x[1] != null).sort((a, b) => a[1] - b[1]); vs.forEach(([t], i) => band.set(t, i < vs.length / 3 ? "lo" : i < vs.length * 2 / 3 ? "mid" : "hi")); }
+  const cell = (t) => { const v = pimVal(t), n = name(t), a = (G.ins.get(t) || []).length, b = (G.outs.get(t) || []).length;
+    return `<div class="pim-c" data-pim-t="${t}" title="${esc(n)}">${icon(t, 24)}<span class="nm">${esc(n)}</span><span class="sub"><span class="muted io">${[a ? `${a} in` : "", b ? `${b} out` : ""].filter(Boolean).join(" · ")}</span>${cfg.show === "none" ? "" : `<span class="v ${band.get(t) || ""}">${v == null ? (busy ? "…" : "") : fmt(v)}</span>`}</span></div>`; };
+  grid.innerHTML = G.by.map((L, k) => { const cols = L.length > 16 ? 2 : 1;
+    return `${k ? `<span class="pim-arrow" aria-hidden="true">➜</span>` : ""}<div class="pim-tier t${k}"><h3>${PIM_TIERS[k]}</h3><div class="pim-col" style="grid-template-rows:repeat(${Math.ceil(L.length / cols)},auto)">${L.map(cell).join("")}</div></div>`; }).join("");
+  if (!$("pim-planets").children.length) $("pim-planets").innerHTML = PIM_PLANETS.map(([id, n]) => `<button type="button" data-pim-planet="${id}">${icon(id, 18)} ${n}</button>`).join("");
+  const miss = cfg.show === "item" || cfg.show === "m3" ? ALL.filter(t => priceIn(cfg.price, t) == null) : [];
+  $("pim-note").innerHTML = busy ? "" : noPriceNote(cfg.price, miss, "shown without a price");
+  pimPaint();
+}
+// Lines along the recipes of the commodity shown: down to its raw materials, up to everything it ends up in, each in its input's tier colour
+function pimLines(grid, cur, up, down) {
+  let svg = grid.querySelector(".pim-lines"); if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "pim-lines"); svg.setAttribute("aria-hidden", "true"); grid.append(svg); }
+  if (!cur || !grid.clientWidth) { svg.innerHTML = ""; return; }
+  const B = grid.getBoundingClientRect(), at = new Map(), box = (t) => { if (!at.has(t)) { const el = grid.querySelector(`[data-pim-t="${t}"]`), r = el && el.getBoundingClientRect(); at.set(t, r && { l: r.left - B.left + grid.scrollLeft, r: r.right - B.left + grid.scrollLeft, y: (r.top + r.bottom) / 2 - B.top + grid.scrollTop }); } return at.get(t); };
+  const line = (a, b, cls) => { const p = box(a), q = box(b); if (!p || !q) return ""; const m = (p.r + q.l) / 2; return `<path class="${cls} t${G.tier.get(a)}" d="M${p.r.toFixed(1)},${p.y.toFixed(1)}C${m.toFixed(1)},${p.y.toFixed(1)} ${m.toFixed(1)},${q.y.toFixed(1)} ${q.l.toFixed(1)},${q.y.toFixed(1)}"/>`; };
+  svg.innerHTML = [cur, ...up].flatMap(t => (G.ins.get(t) || []).map(x => line(x, t, "in"))).join("") + [cur, ...down].flatMap(t => (G.outs.get(t) || []).map(x => line(t, x, "out"))).join("");
+}
+// Highlights: inputs and outputs of the commodity clicked, else the one pointed at (all the way down and up), what can't be made
+function pimPaint() {
+  const grid = $("pim-grid"), ok = pimMakeable(cfg.off), up = new Set(), down = new Set();
+  for (const b of $("pim-planets").querySelectorAll("[data-pim-planet]")) { const off = cfg.off.includes(+b.dataset.pimPlanet); b.classList.toggle("off", off); b.setAttribute("aria-pressed", String(!off)); }
+  const walk = (t, m, out) => { for (const x of m.get(t) || []) if (!out.has(x)) { out.add(x); walk(x, m, out); } };
+  const cur = pimSel || pimCur; if (cur) { walk(cur, G.ins, up); walk(cur, G.outs, down); }
+  pimLines(grid, cur, up, down);
+  for (const el of grid.querySelectorAll("[data-pim-t]")) { const t = +el.dataset.pimT;
+    el.classList.toggle("cur", t === cur); el.classList.toggle("in", up.has(t)); el.classList.toggle("out", down.has(t)); el.classList.toggle("sel", t === pimSel); el.classList.toggle("off", !ok.get(t)); }
+  const t = cur; if (!t) { $("pim-info").innerHTML = `<span class="muted">Point at a commodity to see what it's made from and what it makes.</span>`; return; }
+  const k = G.tier.get(t), v = vol(t), pr = priceIn(cfg.price, t), sv = priceIn("jsv", t), bv = priceIn("jbv", t), list = (L) => L.map(x => esc(name(x))).join(", "), rc = R.get(t);
+  $("pim-info").innerHTML = `<div><b>${esc(name(t))}</b> <span class="muted">· ${PIM_TIERS[k]}</span>${ok.get(t) ? "" : ` <span class="pill bad">Can't be made with these planets</span>`}</div>
+    <div>${PRICE_MODES[cfg.price]}: ${pr != null ? `<b class="num">${isk(pr)}</b> ISK${v ? ` · <span class="num">${isk(pr / v)}</span> ISK/m³` : ""}` : `<span class="muted">no price</span>`}${sv && bv ? ` · Jita buy/sell gap <span class="num">${((sv - bv) / sv * 100).fx(1)}%</span>` : ""}${v ? ` · <span class="num">${v.toLocaleString()}</span> m³` : ""}${PI_POCO[k] ? ` · customs base <span class="num">${PI_POCO[k].toLocaleString()}</span> ISK` : ""}</div>
+    <div class="muted">${rc ? `Made from ${rc.ins.map(([x, q]) => `${q.toLocaleString()} × ${esc(name(x))}`).join(", ")} (${rc.q.toLocaleString()} a cycle of ${fmtDur(rc.h * 3600)})` : `Found on ${PIM_PLANETS.filter(([id]) => PIM_RAW[id].includes(t)).map(x => x[1]).join(", ") || "no planet listed"}`}${(G.outs.get(t) || []).length ? ` · Used in ${list(G.outs.get(t))}` : ""}</div>`;
+}
+(() => { const grid = $("pim-grid");
+  grid.addEventListener("mouseover", (e) => { if (pimSel) return; const c = e.target.closest("[data-pim-t]"); const t = c ? +c.dataset.pimT : null; if (t !== pimCur) { pimCur = t; pimPaint(); } });
+  grid.addEventListener("mouseleave", () => { if (pimSel || !pimCur) return; pimCur = null; pimPaint(); });
+  grid.addEventListener("click", (e) => { const c = e.target.closest("[data-pim-t]"), t = c ? +c.dataset.pimT : null; pimSel = t && t !== pimSel ? t : null; if (t) pimCur = t; pimPaint(); });
+  $("pim-planets").addEventListener("click", (e) => { const b = e.target.closest("[data-pim-planet]"); if (!b) return; const id = +b.dataset.pimPlanet; cfg.off = cfg.off.includes(id) ? cfg.off.filter(x => x !== id) : [...cfg.off, id]; save(); pimPaint(); });
+  $("pim-planets").addEventListener("dblclick", (e) => { const b = e.target.closest("[data-pim-planet]"); if (!b) return; const id = +b.dataset.pimPlanet, others = PIM_PLANETS.map(x => x[0]).filter(x => x !== id);
+    cfg.off = cfg.off.length === others.length && !cfg.off.includes(id) ? [] : others; save(); pimPaint(); });
+})();
+
+/* ---------- Chain profits (P1 → P2) and Planet templates ---------- */
+// Structures by planet type in PIM_PLANETS' order; each one's CPU (tf), power (MW), price and name; the command centre per level: CPU, power, price of the upgrade from the level below
+const PIT_IDS = { basic: [2473, 2492, 2493, 2469, 2490, 2471, 2483, 2481], adv: [2474, 2494, 2491, 2470, 2485, 2472, 2484, 2480],
+  store: [2541, 2536, 2257, 2558, 2535, 2560, 2561, 2562], pad: [2544, 2543, 2552, 2555, 2542, 2556, 2557, 2256], ecu: [2848, 3060, 3061, 3062, 3063, 3064, 3067, 3068] };
+const PIT_FIT = { pad: [3600, 700, 900000, "Launch pad"], store: [500, 700, 250000, "Storage facility"], ecu: [400, 2600, 45000, "Extractor control unit"], head: [110, 550, 0, "Extractor head"],
+  basic: [200, 800, 75000, "Basic industry facility"], adv: [500, 700, 250000, "Advanced industry facility"] };
+const PIT_CC = [[1675, 6000, 0], [7057, 9000, 580000], [12136, 12000, 930000], [17215, 15000, 1200000], [21315, 17000, 1500000], [25415, 19000, 2100000]];
+const PIT_EQ = 1.57079, PIT_STEP = 0.012, PIT_PAD_M3 = 10000;   // pins 0.012 rad apart around the equator (checked in game)
+const pitTax = () => (decRead(cfg.tax) || 0) / 100, pitPct = (v) => (v * 100).fx(1) + "%";
+// A toolbar redrawn only when it changes, never under a field being typed in; the control that had the focus keeps it
+function pitBar(bar, html) { const a = document.activeElement, inBar = bar.contains(a); if ((inBar && a.tagName === "INPUT" && a.type !== "checkbox") || bar.dataset.h === html) return;
+  const id = inBar && a.id; bar.innerHTML = html; bar.dataset.h = html; if (id && $(id)) $(id).focus(); }
+// One cycle of a P2 factory: its P1 inputs bought, customs on them (bringing in pays half the rate) and on the product, the product sold
+function pitChain(p) {
+  const r = R.get(p), tax = pitTax(), mi = []; let cost = 0, cust = r.q * PI_POCO[2] * tax;
+  for (const [t, u] of r.ins) { const v = priceIn(cfg.inP, t); if (v == null) mi.push(t); else cost += u * v; cust += u * PI_POCO[1] * tax / 2; }
+  const sp = priceIn(cfg.outP, p), sale = sp == null ? null : sp * r.q, profit = mi.length || sp == null ? null : sale - cost - cust;
+  return { p, q: r.q, ins: r.ins, cost: mi.length ? null : cost, cust, sale, profit, unit: profit == null ? null : profit / r.q, roi: profit == null || !cost ? null : profit / cost, mi, mo: sp == null };
+}
+// Demand: a public sheet with a "Material | Demand | Notes" table for each tier side by side, then a Legend (level → what it means); read again after an hour
+const PIT_DEM_SHEET = "https://docs.google.com/spreadsheets/d/1fe8oSWt8Tf4qUcUO3zrPUVslEg4xeJEdVISZsqMZWTY/edit#gid=1535793838", PIT_DEM_CSV = "https://docs.google.com/spreadsheets/d/1fe8oSWt8Tf4qUcUO3zrPUVslEg4xeJEdVISZsqMZWTY/gviz/tq?tqx=out:csv&gid=1535793838";
+const PIT_DEM = ["None", "Low", "Medium", "High", "Extreme"], PIT_DEM_COL = [null, "#94a3b8", "#eab308", "#f97316", "#ef4444"];
+const pitDemKey = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, "");   // the sheet's names as typed ("Super Conductors" = Superconductors)
+function pitDemParse(text) { const rows = parseTable(text), by = {}, leg = {};
+  for (const [i, row] of rows.entries()) row.forEach((c, j) => { if (!/^material$/i.test(c) || !/^demand$/i.test(row[j + 1] || "")) return;
+    for (const r of rows.slice(i + 1)) { const n = (r[j] || "").trim(); if (/^legend$/i.test(n)) break; if (n && PIT_DEM.includes(r[j + 1])) by[pitDemKey(n)] = [r[j + 1], r[j + 2] || ""]; } });
+  for (const [i, row] of rows.entries()) { const j = row.findIndex(c => /^legend$/i.test(c)); if (j >= 0) for (const r of rows.slice(i + 1)) if (PIT_DEM.includes(r[j])) leg[r[j]] = r[j + 1] || ""; }
+  return { by, leg }; }
+async function pitDemLoad() {
+  if (cfg.dem && !cfg.dem.err && Date.now() - cfg.dem.at < 3600e3) return;
+  try { const r = await fetch(PIT_DEM_CSV); if (!r.ok) throw new Error("Google answered " + r.status); const t = await r.text(); if (/^\s*</.test(t)) throw new Error("the sheet isn't public");
+    const X = pitDemParse(t); if (!Object.keys(X.by).length) throw new Error("no Material and Demand columns in it"); cfg.dem = { at: Date.now(), ...X }; }
+  catch (e) { cfg.dem = { by: {}, leg: {}, at: 0, ...(cfg.dem || {}), err: netMsg(e) }; }   // the last read stays shown
+  save(); }
+const pitNum = (v, f = isk, tip = "") => v == null ? `<td class="num" title="No price"></td>` : `<td class="num" data-v="${v}"${tip ? ` title="${esc(tip)}"` : ""}${v < 0 ? ' style="color:var(--bad)"' : ""}>${f(v)}</td>`;
+const PIT_COLS = ["Product", "Makes", "Inputs", "Customs", "Sale", "Profit", "Per unit", "Return", "Demand"];
+function pitChainRender() {
+  pitBar($("pit-chain-bar"), `<label class="label" for="pit-in">Inputs at</label><select id="pit-in" data-pit="inP">${pricingOptions(cfg.inP)}</select><label class="label" for="pit-out">Sold at</label><select id="pit-out" data-pit="outP">${pricingOptions(cfg.outP)}</select><label class="label" for="pit-tax">Customs tax %</label><input id="pit-tax" data-pit="tax" inputmode="decimal" size="4" placeholder="0" value="${esc(cfg.tax)}">`);
+  const mi = new Set(), mo = new Set(), Dm = cfg.dem || { by: {}, leg: {} };
+  const rows = G.by[2].map(pitChain).map(r => { const n = name(r.p), dm = Dm.by[pitDemKey(n)], k = dm ? PIT_DEM.indexOf(dm[0]) : -1;
+    r.mi.forEach(t => mi.add(t)); if (r.mo) mo.add(r.p);
+    const ins = "Brought in each cycle: " + r.ins.map(([t, u]) => `${u.toLocaleString()} ${name(t)}`).join(", ");
+    return { v: [n, r.q, r.cost, r.cust, r.sale, r.profit, r.unit, r.roi, k],
+      html: `<tr><th scope="row">${icon(r.p, 20)} ${esc(n)}</th><td class="num">${r.q}</td>${pitNum(r.cost, isk, ins)}<td class="num">${isk(r.cust)}</td>${pitNum(r.sale)}${pitNum(r.profit)}${pitNum(r.unit)}${pitNum(r.roi, pitPct)}${dm ? `<td title="${esc([Dm.leg[dm[0]], dm[1]].filter(Boolean).join(". "))}"><span class="pill${PIT_DEM_COL[k] ? " loc" : ""}"${PIT_DEM_COL[k] ? ` style="--c:${PIT_DEM_COL[k]}"` : ""}>${esc(dm[0])}</span></td>` : `<td></td>`}</tr>` }; });
+  // Sorted by the column clicked (Product A → Z at first); a row without a value goes last either way
+  const [c, d] = cfg.sort || [0, 1];
+  rows.sort((a, b) => { const x = a.v[c], y = b.v[c]; if (x == null || y == null) return (x == null) - (y == null); return (typeof x === "string" ? x.localeCompare(y) : x - y) * d; });
+  $("pit-chain").innerHTML = `<thead><tr>${PIT_COLS.map((h, i) => `<th scope="col" data-pit-sort="${i}"${i && i < 8 ? ' class="num"' : ""}${i === c ? ` aria-sort="${d > 0 ? "ascending" : "descending"}"` : ""}>${h}${i === c ? (d > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>${rows.map(r => r.html).join("")}</tbody>`;
+  $("pit-chain-note").innerHTML = busy ? "" : noPriceNote(cfg.inP, [...mi], "its profit isn't shown") + noPriceNote(cfg.outP, [...mo], "no sale or profit shown")
+    + `<p class="muted" style="margin:6px 0 0">Demand from <a href="${esc(PIT_DEM_SHEET)}" target="_blank" rel="noopener">the demand sheet</a>${Dm.at ? `, read ${ago(Dm.at)}` : ""}${Dm.err ? ` <span style="color:var(--bad)">(couldn't be read: ${esc(Dm.err)})</span>` : ""}.</p>`;
+}
+$("pit-chain").addEventListener("click", (e) => { const h = e.target.closest("[data-pit-sort]"); if (!h) return; const i = +h.dataset.pitSort, [c, d] = cfg.sort || [0, 1];
+  cfg.sort = [i, i === c ? -d : i === 0 ? 1 : -1]; save(); pitChainRender(); });   // numbers start highest first
+// A planet layout to load in game: pins P [{k kind, la, lo, s what it makes, h heads}], links L [[a, b]] (1-based), routes Rt [[path], quantity, type], made / imp [[type, per hour]], or { err }
+function pitTpl(T) {
+  const P = [], L = [], Rt = [], pin = (k, la, lo, s = null, h = 0) => P.push({ k, la, lo, s, h }), link = (a, b) => L.push([a, b]);
+  const path = (a, b) => { const adj = new Map(); for (const [x, y] of L) { (adj.get(x) || adj.set(x, []).get(x)).push(y); (adj.get(y) || adj.set(y, []).get(y)).push(x); }
+    const prev = new Map([[a, 0]]), q = [a]; while (q.length) { const x = q.shift(); if (x === b) break; for (const y of adj.get(x) || []) if (!prev.has(y)) { prev.set(y, x); q.push(y); } }
+    const out = [b]; while (out[0] !== a) out.unshift(prev.get(out[0])); return out; };
+  const route = (a, b, q, t) => Rt.push([a, b, q, t]), done = (X) => ({ ...X, P, L, Rt: Rt.map(([a, b, q, t]) => [path(a, b), q, t]) });
+  if (T.kind === "ext") {
+    const p = +T.p1, r = R.get(p); if (!r) return { err: "Pick what the planet makes." };
+    const n = Math.max(1, Math.min(24, rxNum(T.n, 8))), raw = r.ins[0][0];
+    pin(T.store ? "store" : "pad", PIT_EQ, 0);
+    for (let k = 0; k < n; k++) { pin("basic", PIT_EQ, (k % 2 ? 1 : -1) * PIT_STEP * ((k >> 1) + 1), p); link(k + 2, k < 2 ? 1 : k); }   // both ways from the hub, each linked to the one before it
+    const out = T.store ? (pin("pad", PIT_EQ - PIT_STEP, 0), link(P.length, 1), P.length) : 1;
+    for (let k = 0; k < n; k++) { route(1, k + 2, r.ins[0][1], raw); route(k + 2, out, r.q, p); }
+    if (T.ecu) { pin("ecu", PIT_EQ + 5 * PIT_STEP, 0, raw, Math.max(0, Math.min(10, rxNum(T.heads, 10)))); link(P.length, 1); route(P.length, 1, 125000, raw); }
+    return done({ cmt: name(p) + " extraction", made: [[p, n * r.q / r.h]], imp: [], pads: 1 });
+  }
+  // Factory planet: launch pads in a column at the hub, factories in rows from them both ways, each row's factories linked one after the other, fed from their row's launch pad
+  const top = +T.prod, rt = R.get(top); if (!rt) return { err: "Pick what the planet makes." };
+  const N = Math.max(1, Math.min(10, rxNum(T.top, 1))), nPads = Math.max(1, Math.min(5, rxNum(T.pads, 2))), off = [0, 1, -1, 2, -2], end = new Map();
+  for (let i = 0; i < nPads; i++) { pin("pad", PIT_EQ + off[i] * PIT_STEP, 0); if (i) link(i + 1, i <= 2 ? 1 : i - 1); }
+  for (let k = 0; k < N; k++) { const slot = k >> 1, r = slot % nPads, side = k % 2 ? 1 : -1, key = r * 2 + (side > 0);
+    pin("adv", PIT_EQ + off[r] * PIT_STEP, side * (Math.floor(slot / nPads) + 1) * PIT_STEP, top); link(P.length, end.get(key) || r + 1); end.set(key, P.length);
+    for (const [i, q] of rt.ins) route(r + 1, P.length, q, i); route(P.length, r + 1, rt.q, top); }
+  return done({ cmt: `${name(top)} from P1`, made: [[top, N * rt.q / rt.h]], imp: rt.ins.map(([i, q]) => [i, N * q / rt.h]), pads: nPads });
+}
+// The text the game loads (Diam, La and Lo always written with decimals: the game refuses them otherwise)
+function pitTplText(T, X) {
+  const pi = PIM_PLANETS.findIndex(x => x[0] === +T.pl), f5 = (x) => (Math.round(x * 1e5) / 1e5).toFixed(5);
+  return `{"CmdCtrLv": ${+T.cc}, "Cmt": ${JSON.stringify(X.cmt)}, "Diam": ${rxNum(T.diam, 10000)}.0, "L": [${X.L.map(([a, b]) => `{"D": ${b}, "Lv": 0, "S": ${a}}`).join(", ")}], `
+    + `"P": [${X.P.map(p => `{"H": ${p.h}, "La": ${f5(p.la)}, "Lo": ${f5(p.lo)}, "S": ${p.s ?? "null"}, "T": ${PIT_IDS[p.k][pi]}}`).join(", ")}], "Pln": ${+T.pl}, `
+    + `"R": [${X.Rt.map(([w, q, t]) => `{"P": [${w.join(", ")}], "Q": ${Math.round(q)}, "T": ${t}}`).join(", ")}]}`;
+}
+// CPU, power and price: each structure, each link (15 tf + 0.2 per km, 10 MW + 0.15 per km, a link's length taken as diameter × angle: on the safe side)
+function pitFit(T, X) {
+  const n = {}; for (const p of X.P) { n[p.k] = (n[p.k] || 0) + 1; if (p.h) n.head = (n.head || 0) + p.h; }
+  const Dm = rxNum(T.diam, 10000), pt = (i) => X.P[i - 1];
+  const lk = X.L.map(([a, b]) => { const p = pt(a), q = pt(b), km = Dm * Math.acos(Math.min(1, Math.cos(p.la) * Math.cos(q.la) + Math.sin(p.la) * Math.sin(q.la) * Math.cos(p.lo - q.lo))); return [Math.ceil(15 + 0.2 * km), Math.ceil(10 + 0.15 * km)]; });
+  const rows = Object.keys(PIT_FIT).filter(k => n[k]).map(k => [PIT_FIT[k][3], n[k], PIT_FIT[k][0] * n[k], PIT_FIT[k][1] * n[k], PIT_FIT[k][2] * n[k]]);
+  if (lk.length) rows.push(["Links", lk.length, lk.reduce((a, x) => a + x[0], 0), lk.reduce((a, x) => a + x[1], 0), 0]);
+  const cc = Math.max(0, Math.min(5, +T.cc || 0)), up = PIT_CC.slice(1, cc + 1).reduce((a, x) => a + x[2], 0), sum = (i) => rows.reduce((a, r) => a + r[i], 0);
+  return { rows, cpu: sum(2), pw: sum(3), cost: sum(4) + up, up, cc };
+}
+function pitTplRender() {
+  const T = cfg.tpl, box = $("pit-tpl"), raw = PIM_RAW[T.pl] || [];
+  const p1s = G.by[1].filter(t => raw.includes(R.get(t).ins[0][0])), prods = G.by[2];
+  if (!p1s.includes(+T.p1)) T.p1 = p1s[0] || 0; if (!prods.includes(+T.prod)) T.prod = prods[0];
+  const opt = (v, l, cur) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`, lab = (k, l) => `<label class="label" for="pit-t-${k}">${l}</label>`;
+  const sel = (k, L, l) => lab(k, l) + `<select id="pit-t-${k}" data-pit="tpl.${k}">${L.map(([v, x]) => opt(v, x, T[k])).join("")}</select>`;
+  const inp = (k, l, size = 4) => lab(k, l) + `<input id="pit-t-${k}" data-pit="tpl.${k}" inputmode="numeric" size="${size}" value="${esc(T[k])}">`;
+  const chk = (k, l) => `<label class="label"><input type="checkbox" id="pit-t-${k}" data-pit="tpl.${k}"${T[k] ? " checked" : ""}> ${l}</label>`;
+  pitBar($("pit-tpl-bar"), sel("kind", [["ext", "Extraction (P0 → P1)"], ["fac", "Factory (P1 → P2)"]], "Planet") + sel("pl", PIM_PLANETS, "Type") + sel("cc", PIT_CC.map((x, i) => [i, "Level " + i]), "Command centre") + inp("diam", "Diameter km", 6)
+    + (T.kind === "ext" ? sel("p1", p1s.map(t => [t, name(t)]), "Makes") + inp("n", "Factories") + chk("store", "Storage facility") + chk("ecu", "Extractor") + (T.ecu ? inp("heads", "Heads", 3) : "")
+      : sel("prod", prods.map(t => [t, name(t)]), "Makes") + inp("top", "Factories") + inp("pads", "Launch pads", 3)));
+  const X = pitTpl(T); if (X.err) { box.innerHTML = `<p class="muted" style="margin:0">${esc(X.err)}</p>`; return; }
+  const F = pitFit(T, X), cc = PIT_CC[F.cc], tax = pitTax(), miss = []; let val = 0;
+  for (const [t, h] of X.made) { const v = priceIn(cfg.outP, t); if (v == null) miss.push(t); else val += h * v; val -= h * (PI_POCO[G.tier.get(t)] || 0) * tax; }
+  for (const [t, h] of X.imp) { const v = priceIn(cfg.inP, t); if (v == null) miss.push(t); else val -= h * v; val -= h * (PI_POCO[G.tier.get(t)] || 0) * tax / 2; }
+  const m3 = (L) => L.reduce((a, [t, h]) => a + h * vol(t), 0), hold = X.imp.length ? X.pads * PIT_PAD_M3 / m3(X.imp) : PIT_PAD_M3 / m3(X.made), left = [cc[0] - F.cpu, cc[1] - F.pw];
+  const tile = (l, v, sub = "") => `<div class="slot-tile"><div class="label">${l}</div><span class="big-num">${v}</span>${sub ? `<div class="muted">${sub}</div>` : ""}</div>`;
+  const tr = (cells, cls = "") => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${cells[0]}</th>${cells.slice(1).map((v, i) => v === "" ? "<td></td>" : `<td class="num"${v < 0 ? ' style="color:var(--bad)"' : ""}>${i === 3 ? isk(v) : v.toLocaleString()}</td>`).join("")}</tr>`;
+  const txt = pitTplText(T, X), short = [left[0] < 0 ? `${(-left[0]).toLocaleString()} tf of CPU` : "", left[1] < 0 ? `${(-left[1]).toLocaleString()} MW of power` : ""].filter(Boolean);
+  box.innerHTML = `<div class="slot-tiles">${X.made.map(([t, h]) => tile("Makes an hour", (+h.toFixed(2)).toLocaleString(), esc(name(t)))).join("")}${tile("Profit an hour", miss.length ? "—" : isk(val), miss.length ? "a price is missing" : "at Chain profits' prices and tax")}`
+    + `${tile(X.imp.length ? "Launch pads hold inputs for" : "Launch pad full in", isFinite(hold) ? fmtDur(hold * 3600) : "—")}${tile("Build cost", isk(F.cost), F.up ? `${isk(F.up)} of it for the command centre` : "")}</div>`
+    + `<div class="scroller"><table><thead><tr><th scope="col">Structure</th><th scope="col" class="num">Count</th><th scope="col" class="num">CPU (tf)</th><th scope="col" class="num">Power (MW)</th><th scope="col" class="num">Cost</th></tr></thead><tbody>${F.rows.map(r => tr(r)).join("")}</tbody>`
+    + `<tfoot>${tr(["Total", "", F.cpu, F.pw, F.cost - F.up], "total")}${tr([`Command centre level ${F.cc}`, "", cc[0], cc[1], F.up], "total")}${tr(["Left", "", left[0], left[1], ""], "total")}</tfoot></table></div>`
+    + (short.length ? `<div class="notice bad">It doesn't fit: ${short.join(" and ")} short. Raise the command centre level or use fewer factories.</div>` : "")
+    + `<p class="muted" style="margin:8px 0 4px">${T.kind === "ext" ? (T.ecu ? "Place the extractor heads in game: the template holds the control unit, not where its heads go." : "Add the extractor in game and route it to the hub.") : "Each launch pad feeds the factories in its row: put what's brought in in every launch pad."} Load it in game with Compress Pins off.</p>`
+    + `<textarea id="pit-json" readonly rows="4" aria-label="Template">${esc(txt)}</textarea><div class="toolbar" style="margin-top:4px"><button type="button" id="pit-copy">Copy template</button></div>`;
+}
+document.addEventListener("click", async (e) => { if (e.target.id !== "pit-copy") return; const b = e.target, t = $("pit-json");
+  try { await navigator.clipboard.writeText(t.value); } catch (err) { t.select(); document.execCommand("copy"); }
+  b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy template"; }, 1500); });
+
+/* ---------- page ---------- */
+const renderAll = () => { cfg.price = validPricing(cfg.price); cfg.inP = validPricing(cfg.inP); cfg.outP = validPricing(cfg.outP);
+  renderPimap(); pitChainRender(); pitTplRender(); $("pit-status").textContent = busy ? "Reading prices from ESI and the demand sheet…" : ""; };
+document.addEventListener("change", (e) => { const d = e.target.dataset || {};
+  if (d.pim) { cfg[d.pim] = e.target.value; save(); renderPimap(); return; }
+  if (!d.pit) return; const [a, b] = d.pit.split("."), o = b ? cfg[a] : cfg;
+  o[b || a] = e.target.type === "checkbox" ? e.target.checked : e.target.value; save(); pitChainRender(); pitTplRender(); });
+// Every panel folds from its title, remembered
+document.querySelectorAll(".panel").forEach((p, i) => { const h = p.querySelector("h2"); p.classList.toggle("folded", !!cfg.folds[i]);
+  h.addEventListener("click", () => { cfg.folds[i] = p.classList.toggle("folded"); save(); if (!cfg.folds[i]) pimPaint(); }); });
+window.addEventListener("resize", () => pimPaint());
+renderAll();
+Promise.all([ensurePrices(ALL), pitDemLoad()]).finally(() => { busy = false; renderAll(); });
+</script>
+</body>
+</html>
