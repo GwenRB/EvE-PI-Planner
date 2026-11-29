@@ -26,7 +26,7 @@
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-body) }
-.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 20px }
+.wrap { max-width: 1680px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 20px }
 h1, h2 { font-family: var(--f-display); font-weight: 600; letter-spacing: .02em; margin: 0 }
 h1 { font-size: 1.6rem } h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; user-select: none }
 h2::before { content: "▾ "; color: var(--muted) } .panel.folded h2::before { content: "▸ " }
@@ -84,11 +84,18 @@ button.link { border: 0; background: none; padding: 0 2px; color: var(--muted); 
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2) } .chip img { border-radius: 50% }
 tr.group th { background: var(--panel-2); font-family: var(--f-display); text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; color: var(--accent); padding-top: 10px; cursor: pointer; user-select: none }
 tr.group th::before { content: "▾ "; color: var(--muted) } tr.group.shut th::before { content: "▸ " }
-.week { display: grid; grid-template-columns: repeat(8, minmax(118px, 1fr)); gap: 6px; overflow-x: auto; padding-bottom: 4px }
+.week { display: grid; grid-template-columns: repeat(9, minmax(110px, 1fr)); gap: 6px; overflow-x: auto; padding-bottom: 4px }
 .day { border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: grid; gap: 6px; align-content: start; min-height: 92px; background: var(--panel) }
 .day.today { border-color: var(--accent) } .day.past { background: var(--bad-soft); border-color: transparent }
 .day h4 { margin: 0; font: 600 .78rem var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) } .day.today h4 { color: var(--accent) }
 .ev { font-size: .78rem; line-height: 1.3; background: var(--panel-2); border-radius: 4px; padding: 3px 6px } .ev b { font-family: var(--f-mono); font-weight: 500 } .day.past .ev { background: var(--panel) }
+/* Left navigation rail beside the panels (as the app's), 16 px from them; over them as a row of links when the window is narrow */
+.layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; align-items: start } .main { display: grid; gap: 20px; min-width: 0 }
+.rail { position: sticky; top: 12px; display: grid; gap: 2px; font-size: .88rem; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }
+.rail a { color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 5px; border-left: 3px solid transparent }
+.rail a:hover { color: var(--ink); background: var(--panel-2) } .rail a.on { color: var(--ink); border-left-color: var(--accent); background: var(--panel-2); font-weight: 600 }
+body.locked .layout { display: block } body.locked .rail { display: none }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr) } .rail { position: static; display: flex; flex-wrap: wrap } .rail .label { width: 100% } }
 </style>
 </head>
 <body class="locked">
@@ -96,8 +103,9 @@ tr.group th::before { content: "▾ "; color: var(--muted) } tr.group.shut th::b
   <header><h1>PI planner</h1><p class="muted" style="margin:4px 0 0">Planetary industry from raw materials to refined commodities (P0 → P1 → P2): what each is made from, what a factory planet earns, and planet layouts to load in game; log in to follow your own colonies. Prices from Jita 4-4, read live from ESI; recipes from CCP's static data.</p></header>
   <div id="pi-msg" class="notice" role="status" hidden></div>
   <div id="gate" class="gate" role="status"></div>
+  <div class="layout"><nav id="rail" class="rail" aria-label="Sections"></nav><div class="main">
 
-  <section class="panel"><div class="bp-head"><div><h2>Planetary industry</h2><p class="muted" style="margin:4px 0 0">Every colony on the pilots you log in, ordered by when it will stop: an extractor expiring, or a factory running out of an input.</p></div>
+  <section class="panel"><div class="bp-head"><div><h2 id="s-pi">Planetary industry</h2><p class="muted" style="margin:4px 0 0">Every colony on the pilots you log in, ordered by when it will stop: an extractor expiring, or a factory running out of an input.</p></div>
       <div class="toolbar"><span class="muted" id="pi-status"></span><button type="button" id="pi-refresh">Refresh from ESI</button><button type="button" id="pi-login">Log in with EVE Online</button></div></div>
     <div id="pi-pilots" class="toolbar"></div>
     <div id="pi-summary" class="slot-tiles"></div>
@@ -105,12 +113,12 @@ tr.group th::before { content: "▾ "; color: var(--muted) } tr.group.shut th::b
     <div id="pi-week" class="week" aria-label="Planets stopping this week"></div>
     <div id="pi-note"></div>
   </section>
-  <section class="panel" id="pic-panel"><div class="bp-head"><div><h2>Colonies</h2><p class="muted" style="margin:4px 0 0">Each colony's status, soonest to stop first. Click a number after an input to copy what fits in the launch pads for it now.</p></div></div>
+  <section class="panel" id="pic-panel"><div class="bp-head"><div><h2 id="s-col">Colonies</h2><p class="muted" style="margin:4px 0 0">Each colony's status, soonest to stop first. Click a number after an input to copy what fits in the launch pads for it now.</p></div></div>
     <div class="scroller"><table id="pi-table"></table></div></section>
-  <section class="panel" id="piw-panel"><div class="bp-head"><div><h2>Who makes what</h2><p class="muted" style="margin:4px 0 0">Each pilot's highest tier output, summed over their colonies, and how much of it is on their planets now.</p></div></div>
+  <section class="panel" id="piw-panel"><div class="bp-head"><div><h2 id="s-who">Who makes what</h2><p class="muted" style="margin:4px 0 0">Each pilot's highest tier output, summed over their colonies, and how much of it is on their planets now.</p></div></div>
     <div class="scroller"><table id="piw-table"></table></div></section>
 
-  <section class="panel"><div class="bp-head"><div><h2>PI mapper</h2><p class="muted" style="margin:4px 0 0">Every commodity from raw materials to refined ones. Point at one to see what it's made from and what it makes, each tier in its own colour, with a line along each recipe; click one to keep it shown; switch planet types off to see what's left to make.</p></div>
+  <section class="panel"><div class="bp-head"><div><h2 id="s-map">PI mapper</h2><p class="muted" style="margin:4px 0 0">Every commodity from raw materials to refined ones. Point at one to see what it's made from and what it makes, each tier in its own colour, with a line along each recipe; click one to keep it shown; switch planet types off to see what's left to make.</p></div>
       <div class="toolbar"><label class="label" for="pim-price">Prices</label><select id="pim-price" data-pim="price"></select><label class="label" for="pim-show">Show</label><select id="pim-show" data-pim="show"><option value="item">ISK per item</option><option value="m3">ISK per m³</option><option value="gap">Jita buy/sell gap %</option><option value="none">Nothing</option></select></div></div>
     <div id="pim-grid" class="pim-grid" aria-label="Planetary commodities by tier"></div>
     <div id="pim-planets" class="pim-planets" aria-label="Planet types"></div>
@@ -119,12 +127,13 @@ tr.group th::before { content: "▾ "; color: var(--muted) } tr.group.shut th::b
     <div id="pim-note"></div>
   </section>
 
-  <section class="panel"><div class="bp-head"><div><h2>Chain profits</h2><p class="muted" style="margin:4px 0 0">What one cycle of a factory planet making P2 from P1 earns, for every P2: the P1 bought, customs on them and on the product, and the product sold. Point at Inputs to see what is brought in. Click a column title to sort.</p></div><div class="toolbar" id="pit-chain-bar"></div></div>
+  <section class="panel"><div class="bp-head"><div><h2 id="s-chain">Chain profits</h2><p class="muted" style="margin:4px 0 0">What one cycle of a factory planet making P2 from P1 earns, for every P2: the P1 bought, customs on them and on the product, and the product sold. Point at Inputs to see what is brought in. Click a column title to sort.</p></div><div class="toolbar" id="pit-chain-bar"></div></div>
     <div id="pit-status" class="muted" role="status"></div>
     <div class="scroller"><table id="pit-chain"></table></div><div id="pit-chain-note"></div></section>
 
-  <section class="panel"><div class="bp-head"><div><h2>Planet templates</h2><p class="muted" style="margin:4px 0 0">A planet layout to load in game: an extraction planet (P0 → P1), or a factory planet making a P2 from the P1 you bring in. Its CPU, power, cost and what it earns.</p></div><div class="toolbar" id="pit-tpl-bar"></div></div>
+  <section class="panel"><div class="bp-head"><div><h2 id="s-tpl">Planet templates</h2><p class="muted" style="margin:4px 0 0">A planet layout to load in game: an extraction planet (P0 → P1), or a factory planet making a P2 from the P1 you bring in. Its CPU, power, cost and what it earns.</p></div><div class="toolbar" id="pit-tpl-bar"></div></div>
     <div id="pit-tpl"></div></section>
+  </div></div>
 </div>
 <script>
 "use strict";
@@ -503,10 +512,10 @@ const statTile = (l, v, sub, col) => `<div class="slot-tile"><div class="label">
 function harvestDay(t) { const hv = cfg.hv; if (!hv.on) return t;
   const [hh, mm] = hv.time.split(":").map(Number), cut = new Date(t); cut.setHours(hh, mm, 0, 0);
   return cut.getTime() - t > (+hv.gap || 0) * 3600e3 ? t - 864e5 : t; }
-// One-line week: already stopped, then today and the next six days; one entry per pilot (how many planets stop that day, the first time)
+// One-line week: already stopped, then today and the next seven days; one entry per pilot (how many planets stop that day, the first time)
 function renderWeek(rows, now) {
   const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
-  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(day0); d.setDate(d.getDate() + i); return d; });
+  const days = Array.from({ length: 8 }, (_, i) => { const d = new Date(day0); d.setDate(d.getDate() + i); return d; });
   const byChar = (list) => { const m = new Map(); for (const r of list) { const e = m.get(r.c.name) || { n: 0, first: Infinity, planets: [] }; e.n++; e.first = Math.min(e.first, r.fin.end); e.planets.push(r.pl.name); m.set(r.c.name, e); } return [...m.entries()].sort((a, b) => a[1].first - b[1].first); };
   const ev = ([nm, e], past) => `<div class="ev" title="${esc(e.planets.join(", "))}">${esc(nm)}${e.n > 1 ? ` <span class="muted">×${e.n}</span>` : ""}${past ? "" : ` <b>${new Date(e.first).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</b>`}</div>`;
   const shown = (t) => Math.max(day0.getTime(), harvestDay(t)), done = byChar(rows.filter(r => r.fin && r.fin.end <= now));
@@ -523,7 +532,7 @@ function renderPlanets() {
   const now = Date.now(), tk = tokens(), has = cfg.chars.length, hv = cfg.hv;
   $("pi-login").classList.toggle("primary", !has); $("pi-login").textContent = has ? "Add a pilot" : "Log in with EVE Online";
   $("pi-refresh").hidden = !cfg.chars.some(c => tk[c.id]); $("pi-refresh").disabled = piBusy; $("pi-refresh").textContent = piBusy ? "Reading…" : "Refresh from ESI";
-  for (const id of ["pi-summary", "pi-hv", "pi-week", "pi-note"]) $(id).hidden = !has; $("pic-panel").hidden = $("piw-panel").hidden = !has;
+  for (const id of ["pi-summary", "pi-hv", "pi-week", "pi-note"]) $(id).hidden = !has; $("pic-panel").hidden = $("piw-panel").hidden = !has; railRender();
   $("pi-pilots").innerHTML = has ? cfg.chars.map(c => `<span class="chip"><img src="https://images.evetech.net/characters/${c.id}/portrait?size=32" alt="" width="20" height="20"> ${esc(c.name)}${c.err ? ` <span class="pill bad" title="${esc(c.err)}">${c.err === "log in again" ? "Log in again" : "Not read"}</span>` : ""} <button type="button" class="link" data-pi-rm="${c.id}" title="Remove this pilot and its login from this browser">Remove</button></span>`).join("")
     : `<p class="muted" style="margin:0">Log in to see your pilots' colonies. The page asks EVE only to read your planets; the login stays in this browser.</p>`;
   if (!has) return;
@@ -585,15 +594,24 @@ function renderPiWho(rows) {
   for (const s of [h, m]) s.addEventListener("change", () => { cfg.hv.time = h.value + ":" + m.value; save(); renderPlanets(); });
   $("pi-gap").addEventListener("change", (e) => { const v = decRead(e.target.value); cfg.hv.gap = isFinite(v) && v >= 0 ? v : 5; save(); renderPlanets(); });
   $("pi-login").addEventListener("click", login); $("pi-refresh").addEventListener("click", () => syncAll());
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-pi-rm]"); if (!b) return; const id = +b.dataset.piRm; saveToken(id, null); cfg.chars = cfg.chars.filter(c => c.id !== id); save(); if (!cfg.chars.some(c => c.al === ALLIANCE)) location.reload(); else renderPlanets(); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-pi-rm]"); if (!b) return; const id = +b.dataset.piRm; saveToken(id, null); cfg.chars = cfg.chars.filter(c => c.id !== id); save(); if (!cfg.chars.some(member)) location.reload(); else renderPlanets(); });
 })();
 // Any button with data-copy copies its value
 document.addEventListener("click", async (e) => { const b = e.target.closest("button[data-copy]"); if (!b) return; const t0 = b.textContent;
   try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch (err) { b.textContent = "Couldn't copy"; } setTimeout(() => { b.textContent = t0; }, 1200); });
 
+/* ---------- left navigation rail ---------- */
+function railRender() { const nav = $("rail");
+  const html = `<div class="label" style="margin-bottom:4px">On this page</div>` + [...document.querySelectorAll(".main > .panel")].filter(p => !p.hidden).map(p => p.querySelector("h2")).map(h => `<a href="#${h.id}" data-nav="${h.id}">${esc(h.textContent)}</a>`).join("");
+  if (nav.dataset.h !== html) { nav.innerHTML = html; nav.dataset.h = html; } railActive(); }
+function railActive() { const L = [...$("rail").querySelectorAll("a")]; let cur = null; for (const a of L) if ($(a.dataset.nav).getBoundingClientRect().top < 140) cur = a; L.forEach(a => a.classList.toggle("on", a === (cur || L[0]))); }
+document.addEventListener("scroll", railActive, { passive: true });
+document.addEventListener("click", (e) => { const a = e.target.closest(".rail a"); if (!a) return; e.preventDefault(); const h = $(a.dataset.nav), p = h.closest(".panel");
+  if (p.classList.contains("folded")) h.click(); h.scrollIntoView({ behavior: "smooth", block: "start" }); });
+
 /* ---------- page ---------- */
 const renderAll = () => { cfg.price = validPricing(cfg.price); cfg.inP = validPricing(cfg.inP); cfg.outP = validPricing(cfg.outP);
-  renderPlanets(); renderPimap(); pitChainRender(); pitTplRender(); $("pit-status").textContent = busy ? "Reading prices from ESI and the demand sheet…" : ""; };
+  renderPlanets(); renderPimap(); pitChainRender(); pitTplRender(); railRender(); $("pit-status").textContent = busy ? "Reading prices from ESI and the demand sheet…" : ""; };
 document.addEventListener("change", (e) => { const d = e.target.dataset || {};
   if (d.pim) { cfg[d.pim] = e.target.value; save(); renderPimap(); return; }
   if (!d.pit) return; const [a, b] = d.pit.split("."), o = b ? cfg[a] : cfg;
@@ -604,22 +622,22 @@ document.querySelectorAll(".panel").forEach((p) => { const h = p.querySelector("
 window.addEventListener("resize", () => pimPaint());
 setInterval(() => { if (!document.body.classList.contains("locked")) renderPlanets(); }, 60e3);   // time left moves on
 
-/* ---------- members only: Northern Coalition. ---------- */
-// The page opens once one of the pilots logged in on this browser is in the alliance, checked with ESI on every visit (someone who leaves loses access).
+/* ---------- members only: the alliances in ALLIANCES ---------- */
+// The page opens once one of the pilots logged in on this browser is in one of the alliances, checked with ESI on every visit (someone who leaves loses access).
 // shortcut: a gate in public code only keeps out casual visitors (anyone can save the page and remove it); a real lock needs a server that checks the login
-const ALLIANCE = 1727758877, ALLIANCE_NAME = "Northern Coalition.";
+const ALLIANCES = new Map([[1727758877, "Northern Coalition. [NC]"], [99005830, "Memento Moriendo [MEMOM]"]]), member = (c) => ALLIANCES.has(c.al);
 async function gateCheck() {
   if (!cfg.chars.length) return { ok: false };
   try { const r = await fetch("https://esi.evetech.net/latest/characters/affiliation/?datasource=tranquility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg.chars.map(c => c.id)) });
     if (!r.ok) throw new Error("ESI answered " + r.status);
     for (const a of await r.json()) { const c = cfg.chars.find(x => x.id === a.character_id); if (c) c.al = a.alliance_id || 0; } cfg.gateAt = Date.now(); save(); }
   catch (e) { if (!cfg.gateAt || Date.now() - cfg.gateAt > 7 * 864e5) return { ok: false, err: netMsg(e) }; }   // ESI down: the last check stands for a week
-  return { ok: cfg.chars.some(c => c.al === ALLIANCE) }; }
+  return { ok: cfg.chars.some(member) }; }
 function renderGate(G) {
   const btn = `<button type="button" class="primary" data-gate-login>Log in with EVE Online</button>`, who = cfg.chars.map(c => esc(c.name)).join(", ");
   $("gate").innerHTML = !G ? `<p class="muted" style="margin:0">Checking your pilots…</p>`
     : G.err ? `<p style="margin:0">Your alliance couldn't be checked (${esc(G.err)}). Reload the page to try again.</p>`
-    : `<p style="margin:0">This tool is for pilots of <b>${ALLIANCE_NAME}</b> [NC]. ${cfg.chars.length ? `None of the pilots logged in here (${who}) is in the alliance: log in with one who is.` : "Log in with one of your pilots in the alliance."}</p>
+    : `<p style="margin:0">This tool is for pilots of ${[...ALLIANCES.values()].map(n => `<b>${esc(n)}</b>`).join(" and ")}. ${cfg.chars.length ? `None of the pilots logged in here (${who}) is in these alliances: log in with one who is.` : "Log in with one of your pilots in these alliances."}</p>
       <p class="muted" style="margin:0;font-size:.85rem">The page asks EVE only to read your planets; the login stays in this browser.</p><div class="toolbar">${btn}${cfg.chars.length ? `<button type="button" class="link" data-gate-clear>Forget these pilots</button>` : ""}</div>`; }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-gate-login]")) login();
   if (e.target.closest("[data-gate-clear]")) { for (const c of cfg.chars) saveToken(c.id, null); cfg.chars = []; save(); renderGate({ ok: false }); } });
