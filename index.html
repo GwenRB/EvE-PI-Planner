@@ -65,20 +65,20 @@ thead th:first-child { left: 0; z-index: 3 }
 tr.total > * { background: var(--panel-2); font-weight: 600 }
 .pim-grid { position: relative; display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 4px 0 8px }
 /* Tiers share the whole width by their number of columns; a column never narrower than a card's 152 px (the grid scrolls then) */
-.pim-tier { display: flex; flex-direction: column; gap: 4px; flex: var(--cols) 1 0; min-width: calc(var(--cols) * 155px) } .pim-tier h3 { margin: 0; font-size: .78rem; text-align: center; font-weight: 600 }
+.pim-tier { display: flex; flex-direction: column; gap: 4px; flex: var(--cols) 1 0; min-width: calc(var(--cols) * 155px) } .pim-tier h3 { margin: 0; font-size: .92rem; text-align: center; font-weight: 600 }
 .pim-col { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px }
 .pim-arrow { color: var(--good); font-size: 1.1rem; flex: none }
 .pim-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1 } .pim-lines path { fill: none; stroke-width: 1.6; opacity: .75; stroke: var(--tc) }
 .pim-grid { --t0: #94a3b8; --t1: #22c55e; --t2: #3b82f6 } .t0 { --tc: var(--t0) } .t1 { --tc: var(--t1) } .t2 { --tc: var(--t2) } .pim-tier h3 { color: var(--tc) }
-.pim-c { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 3px; min-height: 30px; padding: 2px 4px 2px 3px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); cursor: pointer; position: relative; font-size: .76rem; line-height: 1.1; user-select: none }
+.pim-c { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 3px; min-height: 30px; padding: 2px 4px 2px 3px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); cursor: pointer; position: relative; font-size: .9rem; line-height: 1.15; user-select: none }
 .pim-c img { grid-row: 1 / span 2 } .pim-c .nm { min-width: 0 }
-.pim-c .sub { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 4px; font-size: .68rem; white-space: nowrap } .pim-c .v { font-family: var(--f-mono) }
+.pim-c .sub { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 4px; font-size: .8rem; white-space: nowrap } .pim-c .v { font-family: var(--f-mono) }
 .pim-c.in, .pim-c.out, .pim-c.cur:not(.sel) { background: color-mix(in srgb, var(--tc) 22%, var(--panel-2)); border-color: var(--tc) }
 .pim-c.sel { --sc: #ec4899; background: color-mix(in srgb, var(--sc) 22%, var(--panel-2)); border-color: var(--sc); box-shadow: inset 0 0 0 2px var(--sc) }
 .pim-c.cur { outline: 2px solid var(--ink); outline-offset: 1px } .pim-c.off { opacity: .28 }
 .pim-c .v.lo, .pim-leg.lo { color: var(--good) } .pim-c .v.mid, .pim-leg.mid { color: #c9a227 } .pim-c .v.hi, .pim-leg.hi { color: var(--bad) }
-.pim-planets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px } .pim-planets button { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem } .pim-planets button.off { opacity: .45; text-decoration: line-through }
-.pim-info { min-height: 3.2em; margin-top: 8px; font-size: .85rem }
+.pim-planets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px } .pim-planets button { display: inline-flex; align-items: center; gap: 4px; font-size: .9rem } .pim-planets button.off { opacity: .45; text-decoration: line-through }
+.pim-info { min-height: 3.2em; margin-top: 8px; font-size: .95rem }
 .pill.mid { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent) }
 button.link { border: 0; background: none; padding: 0 2px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; font-size: .85em }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2) } .chip img { border-radius: 50% }
@@ -492,6 +492,7 @@ async function finishLogin() {
 // When a planet stops: the earliest of an extractor expiring or a factory input running out
 function planetFinish(pl) { const cands = [];
   for (const e of pl.extractors || []) if (e.end) cands.push({ end: e.end, why: `Extractor stops (${e.product})` });
+  if (cands.length) return cands.sort((a, b) => a.end - b.end)[0];   // a planet with extractors runs as long as they do, whatever its factories' inputs
   for (const i of pl.inputs || []) cands.push({ end: i.end, why: `Runs out of ${i.name}`, input: i });
   return cands.sort((a, b) => a.end - b.end)[0] || null; }
 // What to drop in a planet's launch pads now, per input, so it all fits at once: the space free at the visit, plus what the factories took out since, less what the
@@ -565,7 +566,7 @@ function renderPlanets() {
     const why = fin ? (fin.input ? `${esc(fin.why)}<div class="label">${qty(nowOf(fin.input))} left · uses ${qty(fin.input.perHour)}/h</div>` : esc(fin.why)) : "—";
     const prods = (pl.makes && pl.makes.length) ? pl.makes.map(m => `${esc(m.name)} <span class="muted num">${qty(m.perHour)}/h</span>`).join("<br>") : [...new Set((pl.extractors || []).map(e => e.product))].map(esc).join("<br>") || `<span class="muted">—</span>`;
     // Inputs first (also those already gone), each with what fits in the launch pads for it now: click to copy
-    const fills = padFill(pl, ranOf), items = [...ins.map(x => ({ name: x.name, amount: Math.round(inStore(x)), fill: fills ? fills.get(x.name) : 0 })), ...pl.stock.filter(it => !ins.some(x => x.name === it.name))];
+    const fills = (pl.extractors || []).length ? null : padFill(pl, ranOf), items = [...ins.map(x => ({ name: x.name, amount: Math.round(inStore(x)), fill: fills ? fills.get(x.name) : 0 })), ...pl.stock.filter(it => !ins.some(x => x.name === it.name))];
     const fillBtn = (it) => it.fill ? ` <button type="button" class="link num" data-copy="${it.fill}" title="What fits in the launch pads for it now, shared between the inputs so they last as long. Click to copy">+${it.fill.toLocaleString()}</button>` : "";
     const k = Math.max(4, ins.length), stock = items.length ? items.slice(0, k).map(it => `${esc(it.name)} <span class="num muted">${Math.round(it.amount).toLocaleString()}</span>${fillBtn(it)}`).join("<br>") + (items.length > k ? `<br><span class="muted" title="${esc(items.slice(k).map(it => it.name + " " + Math.round(it.amount).toLocaleString()).join(", "))}">+${items.length - k} more</span>` : "") : `<span class="muted">Empty</span>`;
     return `${head}<tr><th scope="row">${end ? fmtDate(end) : "—"}</th><td>${tl}</td><td style="white-space:normal;min-width:170px">${why}</td><td>${esc(c.name)}</td><td>${esc(pl.name)}${(pl.unneeded || []).length && !pl.unknownSch ? ` <span class="pill bad" style="cursor:help" title="${esc("Nothing on this planet uses or makes:\n" + pl.unneeded.map(u => `${u.name} ×${Math.round(u.amount).toLocaleString()}`).join("\n") + "\nMove it out, or check the factory setup.")}">⚠ ${pl.unneeded.length === 1 ? esc(pl.unneeded[0].name) : pl.unneeded.length + " items"} not needed</span>` : ""}<div class="label">${esc(pl.type)}${pl.system ? " · " + esc(pl.system) : ""}</div></td><td>${prods}</td><td style="white-space:normal;min-width:170px">${stock}</td><td>${pl.lastUpdate ? ago(pl.lastUpdate) : "—"}</td></tr>`;
