@@ -106,7 +106,7 @@ body.locked .layout { display: block } body.locked .rail { display: none }
   <div id="gate" class="gate" role="status"></div>
   <div class="layout"><nav id="rail" class="rail" aria-label="Sections"></nav><div class="main">
 
-  <section class="panel"><div class="bp-head"><div><h2 id="s-pi">Planetary industry</h2><p class="muted" style="margin:4px 0 0">Every colony on the pilots you log in, ordered by when it will stop: an extractor expiring, or a factory running out of an input.</p></div>
+  <section class="panel"><div class="bp-head"><div><h2 id="s-pi">Planetary industry</h2><p class="muted" style="margin:4px 0 0">Every colony making up to P2 on the pilots you log in, ordered by when it will stop: an extractor expiring, or a factory running out of an input.</p></div>
       <div class="toolbar"><span class="muted" id="pi-status"></span><button type="button" id="pi-refresh">Refresh from ESI</button><button type="button" id="pi-login">Log in with EVE Online</button></div></div>
     <div id="pi-pilots" class="toolbar"></div>
     <div id="pi-summary" class="slot-tiles"></div>
@@ -540,7 +540,8 @@ function renderPlanets() {
   if (!has) return;
   const latest = Math.max(0, ...cfg.chars.map(c => c.at || 0)); $("pi-status").textContent = latest ? `Updated ${ago(latest)}` : "";
   $("pi-hv-on").checked = !!hv.on; const [hs, ms] = hv.time.split(":"); $("pi-hv-h").value = hs; $("pi-hv-m").value = ms; if (document.activeElement !== $("pi-gap")) $("pi-gap").value = hv.gap;
-  const rows = cfg.chars.flatMap(c => (c.planets || []).map(pl => ({ c, pl, fin: planetFinish(pl) })));
+  // Up to P2 only, as the rest of the page: a colony making P3 or P4 isn't shown, nor counted (tiles, week, who makes what)
+  const rows = cfg.chars.flatMap(c => (c.planets || []).filter(pl => Math.max(0, ...(pl.makes || []).map(m => tierOf(m.t))) <= 2).map(pl => ({ c, pl, fin: planetFinish(pl) })));
   const errs = cfg.chars.filter(c => c.err), notes = [];
   if (errs.length) notes.push(`Planets couldn't be read for ${errs.map(c => `${esc(c.name)} (${esc(c.err)})`).join(", ")}.`);
   notes.push("Factory planets: time left is the stock of each input divided by what the factories use per hour, counted from the last time you opened the colony in game (ESI only updates stock then). Inputs made on the same planet are netted out.");
