@@ -1,6 +1,6 @@
 # PI planner (P1 and P2)
 
-**Use it:** https://gwenrb.github.io/EvE-PI-Planner/
+**Use it:** https://gwenrb.github.io/EvE-PI-Planner/ (for pilots of Northern Coalition. [NC]: log in with one of your pilots in the alliance)
 
 A planner for EVE Online planetary industry, from raw materials to refined commodities (P0 → P1 → P2), and a tracker for your own colonies:
 

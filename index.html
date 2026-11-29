@@ -36,6 +36,7 @@ h2::before { content: "▾ "; color: var(--muted) } .panel.folded h2::before { c
 button, input, select, textarea { font: inherit; color: inherit }
 button { cursor: pointer; border: 1px solid var(--line); background: var(--panel-2); border-radius: 4px; padding: 5px 10px }
 button:hover { border-color: var(--accent) }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; min-width: 0 }
 select { max-width: 100% }
@@ -43,7 +44,8 @@ textarea { width: 100%; font-family: var(--f-mono); font-size: .75rem; resize: v
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .notice { padding: 8px 12px; border: 1px dashed var(--line); border-radius: 4px; color: var(--muted); font-size: .85rem }
 .notice.bad { color: var(--bad); border-color: var(--bad); margin-top: 6px }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 10px; min-width: 0 }
+.panel, .gate { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 10px; min-width: 0 }
+body.locked .panel, body:not(.locked) .gate { display: none }
 .panel.folded > :not(.bp-head), .panel.folded > .bp-head p, .panel.folded > .bp-head > :not(:first-child) { display: none }
 .bp-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: space-between } .bp-head > div:first-child { flex: 1 1 100%; min-width: 0 }
 .pill { display: inline-block; font-size: .74rem; padding: 1px 8px; border-radius: 10px; white-space: nowrap }
@@ -89,14 +91,15 @@ tr.group th::before { content: "▾ "; color: var(--muted) } tr.group.shut th::b
 .ev { font-size: .78rem; line-height: 1.3; background: var(--panel-2); border-radius: 4px; padding: 3px 6px } .ev b { font-family: var(--f-mono); font-weight: 500 } .day.past .ev { background: var(--panel) }
 </style>
 </head>
-<body>
+<body class="locked">
 <div class="wrap">
   <header><h1>PI planner</h1><p class="muted" style="margin:4px 0 0">Planetary industry from raw materials to refined commodities (P0 → P1 → P2): what each is made from, what a factory planet earns, and planet layouts to load in game; log in to follow your own colonies. Prices from Jita 4-4, read live from ESI; recipes from CCP's static data.</p></header>
+  <div id="pi-msg" class="notice" role="status" hidden></div>
+  <div id="gate" class="gate" role="status"></div>
 
   <section class="panel"><div class="bp-head"><div><h2>Planetary industry</h2><p class="muted" style="margin:4px 0 0">Every colony on the pilots you log in, ordered by when it will stop: an extractor expiring, or a factory running out of an input.</p></div>
       <div class="toolbar"><span class="muted" id="pi-status"></span><button type="button" id="pi-refresh">Refresh from ESI</button><button type="button" id="pi-login">Log in with EVE Online</button></div></div>
     <div id="pi-pilots" class="toolbar"></div>
-    <div id="pi-msg" class="notice" role="status" hidden></div>
     <div id="pi-summary" class="slot-tiles"></div>
     <div id="pi-hv" class="toolbar"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pi-hv-on"> I harvest daily at</label><select id="pi-hv-h" aria-label="Harvest hour"></select><select id="pi-hv-m" aria-label="Harvest minutes"></select><span class="muted" style="font-size:.85rem">A planet stopping more than</span><input type="text" id="pi-gap" inputmode="decimal" style="width:50px" aria-label="Hours before the harvest"><span class="muted" style="font-size:.85rem">hours before that time shows on the day before, the last harvest it can wait for.</span></div>
     <div id="pi-week" class="week" aria-label="Planets stopping this week"></div>
@@ -472,7 +475,7 @@ async function finishLogin() {
     try { localStorage.removeItem(LS + "-sso"); } catch (e) {}
     saveToken(id, tok.refresh_token); accessCache[id] = { tok: tok.access_token, exp: Date.now() + (tok.expires_in || 1199) * 1000 };
     let c = cfg.chars.find(x => x.id === id); if (!c) cfg.chars.push(c = { id, planets: [] }); c.name = j.name; save();
-    piMsg(`${j.name} is linked. Reading their colonies…`); await syncAll(x => x.id === id); piMsg(""); }
+    piMsg(`${j.name} is linked.`); setTimeout(() => piMsg(""), 8000); }
   catch (e) { piMsg(`Couldn't link the pilot: ${e.message}.`, true); } }
 
 // When a planet stops: the earliest of an extractor expiring or a factory input running out
@@ -582,7 +585,7 @@ function renderPiWho(rows) {
   for (const s of [h, m]) s.addEventListener("change", () => { cfg.hv.time = h.value + ":" + m.value; save(); renderPlanets(); });
   $("pi-gap").addEventListener("change", (e) => { const v = decRead(e.target.value); cfg.hv.gap = isFinite(v) && v >= 0 ? v : 5; save(); renderPlanets(); });
   $("pi-login").addEventListener("click", login); $("pi-refresh").addEventListener("click", () => syncAll());
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-pi-rm]"); if (!b) return; const id = +b.dataset.piRm; saveToken(id, null); cfg.chars = cfg.chars.filter(c => c.id !== id); save(); renderPlanets(); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-pi-rm]"); if (!b) return; const id = +b.dataset.piRm; saveToken(id, null); cfg.chars = cfg.chars.filter(c => c.id !== id); save(); if (!cfg.chars.some(c => c.al === ALLIANCE)) location.reload(); else renderPlanets(); });
 })();
 // Any button with data-copy copies its value
 document.addEventListener("click", async (e) => { const b = e.target.closest("button[data-copy]"); if (!b) return; const t0 = b.textContent;
@@ -599,10 +602,34 @@ document.addEventListener("change", (e) => { const d = e.target.dataset || {};
 document.querySelectorAll(".panel").forEach((p) => { const h = p.querySelector("h2"), k = "p:" + h.textContent; p.classList.toggle("folded", !!cfg.folds[k]);
   h.addEventListener("click", () => { cfg.folds[k] = p.classList.toggle("folded"); save(); if (!cfg.folds[k]) pimPaint(); }); });
 window.addEventListener("resize", () => pimPaint());
-setInterval(renderPlanets, 60e3);   // time left moves on
-renderAll();
-finishLogin().then(() => syncAll(c => tokens()[c.id] && Date.now() - (c.at || 0) > 3600e3));   // colonies read again after an hour
-Promise.all([ensurePrices(ALL), pitDemLoad()]).finally(() => { busy = false; renderAll(); });
+setInterval(() => { if (!document.body.classList.contains("locked")) renderPlanets(); }, 60e3);   // time left moves on
+
+/* ---------- members only: Northern Coalition. ---------- */
+// The page opens once one of the pilots logged in on this browser is in the alliance, checked with ESI on every visit (someone who leaves loses access).
+// shortcut: a gate in public code only keeps out casual visitors (anyone can save the page and remove it); a real lock needs a server that checks the login
+const ALLIANCE = 1727758877, ALLIANCE_NAME = "Northern Coalition.";
+async function gateCheck() {
+  if (!cfg.chars.length) return { ok: false };
+  try { const r = await fetch("https://esi.evetech.net/latest/characters/affiliation/?datasource=tranquility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg.chars.map(c => c.id)) });
+    if (!r.ok) throw new Error("ESI answered " + r.status);
+    for (const a of await r.json()) { const c = cfg.chars.find(x => x.id === a.character_id); if (c) c.al = a.alliance_id || 0; } cfg.gateAt = Date.now(); save(); }
+  catch (e) { if (!cfg.gateAt || Date.now() - cfg.gateAt > 7 * 864e5) return { ok: false, err: netMsg(e) }; }   // ESI down: the last check stands for a week
+  return { ok: cfg.chars.some(c => c.al === ALLIANCE) }; }
+function renderGate(G) {
+  const btn = `<button type="button" class="primary" data-gate-login>Log in with EVE Online</button>`, who = cfg.chars.map(c => esc(c.name)).join(", ");
+  $("gate").innerHTML = !G ? `<p class="muted" style="margin:0">Checking your pilots…</p>`
+    : G.err ? `<p style="margin:0">Your alliance couldn't be checked (${esc(G.err)}). Reload the page to try again.</p>`
+    : `<p style="margin:0">This tool is for pilots of <b>${ALLIANCE_NAME}</b> [NC]. ${cfg.chars.length ? `None of the pilots logged in here (${who}) is in the alliance: log in with one who is.` : "Log in with one of your pilots in the alliance."}</p>
+      <p class="muted" style="margin:0;font-size:.85rem">The page asks EVE only to read your planets; the login stays in this browser.</p><div class="toolbar">${btn}${cfg.chars.length ? `<button type="button" class="link" data-gate-clear>Forget these pilots</button>` : ""}</div>`; }
+document.addEventListener("click", (e) => { if (e.target.closest("[data-gate-login]")) login();
+  if (e.target.closest("[data-gate-clear]")) { for (const c of cfg.chars) saveToken(c.id, null); cfg.chars = []; save(); renderGate({ ok: false }); } });
+(async () => {
+  renderGate(null); await finishLogin(); const G = await gateCheck();
+  if (!G.ok) { renderGate(G); return; }
+  document.body.classList.remove("locked"); renderAll();
+  syncAll(c => tokens()[c.id] && Date.now() - (c.at || 0) > 3600e3);   // colonies read again after an hour
+  Promise.all([ensurePrices(ALL), pitDemLoad()]).finally(() => { busy = false; renderAll(); });
+})();
 </script>
 </body>
 </html>
