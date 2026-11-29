@@ -96,6 +96,7 @@ tr.group th::before { content: "▾ "; color: var(--muted) } tr.group.shut th::b
 .rail a:hover { color: var(--ink); background: var(--panel-2) } .rail a.on { color: var(--ink); border-left-color: var(--accent); background: var(--panel-2); font-weight: 600 }
 body.locked .layout { display: block } body.locked .rail { display: none }
 @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr) } .rail { position: static; display: flex; flex-wrap: wrap } .rail .label { width: 100% } }
+#to-top { position: fixed; bottom: 20px; right: max(12px, calc(50vw - 840px - 56px)); width: 42px; height: 42px; border-radius: 50%; font-size: 1.2rem; line-height: 1; padding: 0; z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,.3); background: var(--panel) }
 </style>
 </head>
 <body class="locked">
@@ -135,6 +136,7 @@ body.locked .layout { display: block } body.locked .rail { display: none }
     <div id="pit-tpl"></div></section>
   </div></div>
 </div>
+<button type="button" id="to-top" aria-label="Back to the top of the page" title="Back to the top" hidden>↑</button>
 <script>
 "use strict";
 // CCP's static data (build 3754864), made by pidata.py: types { id: [name, m³] }, sch [[schematic, product, quantity, cycle seconds, [[input, quantity]…]]…]
@@ -610,6 +612,8 @@ document.addEventListener("click", (e) => { const a = e.target.closest(".rail a"
   if (p.classList.contains("folded")) h.click(); h.scrollIntoView({ behavior: "smooth", block: "start" }); });
 
 /* ---------- page ---------- */
+$("to-top").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+window.addEventListener("scroll", () => { $("to-top").hidden = window.scrollY < 400; }, { passive: true });
 const renderAll = () => { cfg.price = validPricing(cfg.price); cfg.inP = validPricing(cfg.inP); cfg.outP = validPricing(cfg.outP);
   renderPlanets(); renderPimap(); pitChainRender(); pitTplRender(); railRender(); $("pit-status").textContent = busy ? "Reading prices from ESI and the demand sheet…" : ""; };
 document.addEventListener("change", (e) => { const d = e.target.dataset || {};
